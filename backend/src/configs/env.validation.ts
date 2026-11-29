@@ -38,9 +38,18 @@ export const envValidationSchema = Joi.object({
   // Temporary diagnostic — leave unset/false in production.
   TRUST_PROXY_DEBUG: Joi.string().optional(),
 
-  // Email is optional: if GMAIL_EMAIL / GMAIL_APP_PASSWORD are not set the app
-  // boots and only email-dependent flows (OTP / credentials) will fail at send
-  // time with a logged error.
+  // Active mail sender. "resend" (default, HTTPS API, works on Render Free)
+  // or "smtp" (Gmail via Nodemailer, blocked on Render Free).
+  MAIL_PROVIDER: Joi.string().valid('resend', 'smtp').default('resend'),
+
+  // Resend. Optional at boot: if unset the app still starts and only
+  // email-dependent flows (OTP / credentials) fail at send time.
+  // EMAIL_FROM is either a bare address on your verified domain
+  // (noreply@example.com) or a full "Name <noreply@example.com>" string.
+  RESEND_API_KEY: Joi.string().optional(),
+  EMAIL_FROM: Joi.string().optional(),
+
+  // SMTP (Gmail) sender, only used when MAIL_PROVIDER=smtp.
   GMAIL_EMAIL: Joi.string().email().optional(),
   GMAIL_APP_PASSWORD: Joi.string().optional(),
 
