@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
 import { PageHeader } from "@/components/shared/PageHeader";
+import { Button } from "@/components/ui/button";
 import {
   Tabs,
   TabsContent,
@@ -28,19 +29,49 @@ function StatCard({ label, value }: { label: string; value: string }) {
   );
 }
 
+function describeError(error: unknown): string {
+  const e = error as {
+    response?: { status?: number; data?: { message?: string | string[] } };
+    message?: string;
+  };
+  const status = e?.response?.status;
+  const raw = e?.response?.data?.message;
+  const message = Array.isArray(raw)
+    ? raw.join(", ")
+    : (raw ?? e?.message ?? "Unknown error");
+  return status ? `${status}: ${message}` : message;
+}
+
 export default function EducatorStudentDetailPage() {
   const { classId, studentId } = useParams<{
     classId: string;
     studentId: string;
   }>();
 
-  const { data, isLoading } = useStudentInsight(classId, studentId);
+  const { data, isLoading, isError, error, refetch } = useStudentInsight(
+    classId,
+    studentId,
+  );
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
         Loading student...
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="space-y-3 py-12 text-center">
+        <p className="text-sm font-medium">Could not load this student.</p>
+        <p className="text-xs text-muted-foreground">
+          {describeError(error)}
+        </p>
+        <Button variant="outline" size="sm" onClick={() => refetch()}>
+          Retry
+        </Button>
       </div>
     );
   }
