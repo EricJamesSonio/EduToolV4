@@ -13,6 +13,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { ClassService } from './class.service';
+import { EducatorClassListService } from './educator-class-list.service';
 import {
   CreateClassDto,
   UpdateClassDto,
@@ -207,7 +208,10 @@ export class ClassController {
 @Controller('educator')
 @UseGuards(AuthGuard, RolesGuard)
 export class EducatorClassController {
-  constructor(private readonly classService: ClassService) {}
+  constructor(
+    private readonly classService: ClassService,
+    private readonly educatorClassListService: EducatorClassListService,
+  ) {}
 
   @Get('classes')
   @Roles('educator', 'admin')
@@ -215,7 +219,7 @@ export class EducatorClassController {
     @CurrentUser('org_id') orgId: string,
     @CurrentUser('id') educatorId: string,
   ) {
-    return this.classService.getEducatorClasses(educatorId, orgId);
+    return this.educatorClassListService.list(educatorId, orgId);
   }
 
   @Get('teaching-history')

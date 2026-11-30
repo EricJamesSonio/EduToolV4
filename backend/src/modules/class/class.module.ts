@@ -8,6 +8,7 @@ import { ClassStudentInsightController } from './class-student-insight.controlle
 import { ClassService } from './class.service';
 import { ClassStudentInsightService } from './class-student-insight.service';
 import { ClassOccupancyService } from './class-occupancy.service';
+import { EducatorClassListService } from './educator-class-list.service';
 import { ClassCoreModule } from './core/class-core.module';
 import { EnrollmentModule } from '../enrollment/enrollment.module';
 import { AuditLogModule } from '../audit-log/audit-log.module';
@@ -34,7 +35,12 @@ import { AcademicHistoryModule } from '../academic-history/academic-history.modu
     EducatorClassController,
     ClassStudentInsightController,
   ],
-  providers: [ClassService, ClassStudentInsightService, ClassOccupancyService],
+  providers: [
+    ClassService,
+    ClassStudentInsightService,
+    ClassOccupancyService,
+    EducatorClassListService,
+  ],
   exports: [ClassService, ClassCoreModule, ClassOccupancyService],
 })
 export class ClassModule {}
