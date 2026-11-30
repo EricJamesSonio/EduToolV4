@@ -96,7 +96,7 @@ interface MetaRow {
   _count: { submissions: number };
 }
 
-interface ClassWrite {
+export interface ClassWrite {
   classId: string;
   subjectName: string;
   rowsWritten: number;
@@ -104,19 +104,19 @@ interface ClassWrite {
   unmatched: number;
 }
 
-interface MasterWrite {
+export interface MasterWrite {
   classes: ClassWrite[];
   ambiguousRows: number;
 }
 
-interface MineTemplateClass {
+export interface MineTemplateClass {
   classId: string;
   subjectName: string;
   sectionName: string | null;
   submittedAt: Date | null;
 }
 
-interface TemplateMetaView {
+export interface TemplateMetaView {
   id: string;
   name: string;
   fileName: string;
@@ -129,7 +129,7 @@ interface TemplateMetaView {
   updatedAt: Date;
 }
 
-type MineTemplate = TemplateMetaView & { classes: MineTemplateClass[] };
+export type MineTemplate = TemplateMetaView & { classes: MineTemplateClass[] };
 
 function resolveProgramId(subject: ClassRow['subject']): string | null {
   return (
