@@ -36,6 +36,8 @@
     "seed:domain:prod": "node scripts/with-env.js prod --prisma -- ts-node -r tsconfig-paths/register src/seeds/seed-domain-data.ts",
     "seed:bscs": "node scripts/with-env.js local --prisma -- ts-node -r tsconfig-paths/register src/seeds/bscs/seed-bscs.ts",
     "seed:bscs:prod": "node scripts/with-env.js prod --prisma -- ts-node -r tsconfig-paths/register src/seeds/bscs/seed-bscs.ts",
+    "seed:bscs:extended": "node scripts/with-env.js local --prisma -- ts-node -r tsconfig-paths/register src/seeds/bscs-extended/seed-bscs-extended.ts",
+    "seed:bscs:extended:prod": "node scripts/with-env.js prod --prisma -- ts-node -r tsconfig-paths/register src/seeds/bscs-extended/seed-bscs-extended.ts",
     "check:orphans": "node scripts/with-env.js local --prisma --no-confirm -- ts-node -r tsconfig-paths/register src/seeds/orphan-health-check.ts",
     "check:orphans:prod": "node scripts/with-env.js prod --prisma -- ts-node -r tsconfig-paths/register src/seeds/orphan-health-check.ts",
     "check:class-duplicates": "node scripts/with-env.js local --prisma --no-confirm -- ts-node -r tsconfig-paths/register src/scripts/class-duplicate-check.ts",
