@@ -17,6 +17,8 @@ import { Input } from "@/components/ui/input";
 import { useAsyncQuery } from "@/hooks/hook-factory.utils";
 import { queryKeys } from "@/hooks/queryKeys.factory";
 import { educatorClassApi } from "@/api/educator/class.api";
+import { useEducatorClassSummary } from "@/hooks/educator/useEducatorClasses";
+import { formatOccupancy } from "@/types/educator/class.types";
 
 type SortDirection = "asc" | "desc";
 
@@ -32,6 +34,8 @@ export default function EducatorClassStudentsPage() {
   const { classId } = useParams<{ classId: string }>();
   const [search, setSearch] = useState("");
   const [sortDir, setSortDir] = useState<SortDirection>("asc");
+
+  const { summary } = useEducatorClassSummary(classId);
 
   const { data: students = [], isLoading } = useAsyncQuery(
     queryKeys.educator.classes.students(classId),
@@ -83,6 +87,8 @@ export default function EducatorClassStudentsPage() {
         </Button>
         <span className="text-xs text-muted-foreground">
           {visible.length} of {students.length} students
+          {summary?.enrolled_count !== undefined &&
+            ` · ${formatOccupancy(summary.enrolled_count, summary.capacity)} enrolled`}
         </span>
       </div>
 
