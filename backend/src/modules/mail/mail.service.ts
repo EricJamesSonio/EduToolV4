@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { MAIL_PROVIDER, MailProvider } from './providers/mail-provider.interface';
+import { MAIL_PROVIDER } from './providers/mail-provider.interface';
+import type { MailProvider } from './providers/mail-provider.interface';
 
 @Injectable()
 export class MailService {
