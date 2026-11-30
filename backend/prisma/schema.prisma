@@ -974,6 +974,8 @@ model ClassAssignmentRequest {
   status                        ClassAssignmentRequestStatus @default(pending_review)
   student_requested_subject_ids String[]
   admin_finalized_subject_ids   String[]                     @default([])
+  student_requested_class_ids   String[]                     @default([])
+  admin_approved_class_ids      String[]                     @default([])
   requested_at                  DateTime                     @default(now())
   finalized_at                  DateTime?
   finalized_by                  String?
