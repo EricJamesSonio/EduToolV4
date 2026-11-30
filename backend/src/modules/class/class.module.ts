@@ -4,7 +4,9 @@ import {
   StudentClassController,
   EducatorClassController,
 } from './class.controller';
+import { ClassStudentInsightController } from './class-student-insight.controller';
 import { ClassService } from './class.service';
+import { ClassStudentInsightService } from './class-student-insight.service';
 import { ClassOccupancyService } from './class-occupancy.service';
 import { ClassCoreModule } from './core/class-core.module';
 import { EnrollmentModule } from '../enrollment/enrollment.module';
@@ -13,6 +15,7 @@ import { AttendanceModule } from '../attendance/attendance.module';
 import { GradingSchemeTemplateModule } from '../grading-scheme-template/grading-scheme-template.module';
 import { SubjectPrerequisiteModule } from '../subject-prerequisite/subject-prerequisite.module';
 import { OrgScheduleConfigModule } from '../org-schedule-config/org-schedule-config.module';
+import { AcademicHistoryModule } from '../academic-history/academic-history.module';
 
 @Module({
   imports: [
@@ -23,13 +26,15 @@ import { OrgScheduleConfigModule } from '../org-schedule-config/org-schedule-con
     forwardRef(() => GradingSchemeTemplateModule),
     SubjectPrerequisiteModule,
     OrgScheduleConfigModule,
+    AcademicHistoryModule,
   ],
   controllers: [
     ClassController,
     StudentClassController,
     EducatorClassController,
+    ClassStudentInsightController,
   ],
-  providers: [ClassService, ClassOccupancyService],
+  providers: [ClassService, ClassStudentInsightService, ClassOccupancyService],
   exports: [ClassService, ClassCoreModule, ClassOccupancyService],
 })
 export class ClassModule {}
