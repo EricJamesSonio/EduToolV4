@@ -50,6 +50,12 @@ export const educatorQueryKeys = {
       [...educatorKeys.all, 'classes', 'detail', classId, 'students'] as const,
   },
 
+  studentInsight: {
+    all: [...educatorKeys.all, 'studentInsight'] as const,
+    detail: (classId: string, studentId: string) =>
+      [...educatorKeys.all, 'studentInsight', 'detail', classId, studentId] as const,
+  },
+
   gradeLock: {
     all: [...educatorKeys.all, 'gradeLock'] as const,
     list: (classId: string) =>
