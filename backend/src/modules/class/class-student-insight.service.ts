@@ -14,6 +14,8 @@ type AssessmentState =
   | 'upcoming'
   | 'not_taken';
 
+type AttendanceKey = 'present' | 'absent' | 'late' | 'excused';
+
 interface SubmissionLike {
   status: string;
   is_missed: boolean;
@@ -135,44 +137,40 @@ export class ClassStudentInsightService {
         }),
       ]);
 
-    const semesterIds = [...new Set(enrollments.map((e) => e.class.semester_id))];
+    const semesterIds = [
+      ...new Set(enrollments.map((e) => e.class.semester_id)),
+    ];
     const termIds = [
       ...new Set([
         ...assessments.map((a) => a.term_id),
         ...grades.map((g) => g.term_id),
       ]),
     ];
+    const assessmentIds = assessments.map((a) => a.id);
+    const sessionIds = sessions.map((s) => s.id);
 
     const [semesters, terms, submissions, attendanceRecords] =
       await Promise.all([
-        semesterIds.length
-          ? this.db.semester.findMany({
-              where: { id: { in: semesterIds } },
-              select: { id: true, name: true },
-            })
-          : Promise.resolve([]),
-        termIds.length
-          ? this.db.term.findMany({
-              where: { id: { in: termIds } },
-              select: { id: true, name: true, order_index: true },
-            })
-          : Promise.resolve([]),
-        assessments.length
-          ? this.db.submission.findMany({
-              where: {
-                student_id: studentId,
-                assessment_id: { in: assessments.map((a) => a.id) },
-              },
-            })
-          : Promise.resolve([]),
-        sessions.length
-          ? this.db.attendanceRecord.findMany({
-              where: {
-                student_id: studentId,
-                session_id: { in: sessions.map((s) => s.id) },
-              },
-            })
-          : Promise.resolve([]),
+        this.db.semester.findMany({
+          where: { id: { in: semesterIds } },
+          select: { id: true, name: true },
+        }),
+        this.db.term.findMany({
+          where: { id: { in: termIds } },
+          select: { id: true, name: true, order_index: true },
+        }),
+        this.db.submission.findMany({
+          where: {
+            student_id: studentId,
+            assessment_id: { in: assessmentIds },
+          },
+        }),
+        this.db.attendanceRecord.findMany({
+          where: {
+            student_id: studentId,
+            session_id: { in: sessionIds },
+          },
+        }),
       ]);
 
     const semesterName = new Map(semesters.map((s) => [s.id, s.name]));
@@ -180,8 +178,8 @@ export class ClassStudentInsightService {
     const submissionByAssessment = new Map(
       submissions.map((s) => [s.assessment_id, s]),
     );
-    const recordBySession = new Map(
-      attendanceRecords.map((r) => [r.session_id, r.status]),
+    const recordBySession = new Map<string, AttendanceKey>(
+      attendanceRecords.map((r) => [r.session_id, r.status as AttendanceKey]),
     );
 
     const classes = enrollments.map((e) => ({
@@ -250,7 +248,7 @@ export class ClassStudentInsightService {
       status: recordBySession.get(s.id) ?? null,
     }));
 
-    const summary = {
+    const summary: Record<AttendanceKey, number> & { unmarked: number } = {
       present: 0,
       absent: 0,
       late: 0,
