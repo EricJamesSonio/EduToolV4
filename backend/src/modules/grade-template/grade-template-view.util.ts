@@ -74,7 +74,9 @@ function applyTint(hex: string, tint: number): string {
   return `${channel(0)}${channel(2)}${channel(4)}`;
 }
 
-function colorOf(c: Partial<ExcelJS.Color> | undefined): string | undefined {
+function colorOf(
+  c: (Partial<ExcelJS.Color> & { tint?: number }) | undefined,
+): string | undefined {
   if (!c) return undefined;
   if (typeof c.argb === 'string' && c.argb.length >= 6) {
     return `#${c.argb.slice(-6)}`;
