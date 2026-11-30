@@ -25,6 +25,7 @@
     "env:which": "node scripts/with-env.js local --no-confirm -- node -v",
     "env:which:prod": "node scripts/with-env.js prod --no-confirm -- node -v",
     "db:generate": "node scripts/with-env.js local --no-confirm -- prisma generate",
+    "db:generate:prod": "node scripts/with-env.js prod --no-confirm -- prisma generate",
     "migrate:new": "node scripts/with-env.js local --prisma -- prisma migrate dev",
     "migrate": "node scripts/with-env.js local --prisma -- prisma migrate deploy",
     "migrate:status": "node scripts/with-env.js local --prisma --no-confirm -- prisma migrate status",
