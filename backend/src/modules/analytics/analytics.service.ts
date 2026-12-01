@@ -12,9 +12,9 @@ import {
   GradeAnalyticsQueryDto,
 } from './dto/analytics.dto';
 
-type TimelineInterval = 'day' | 'week' | 'month';
+export type TimelineInterval = 'day' | 'week' | 'month';
 
-interface TimelinePoint {
+export interface TimelinePoint {
   bucket: string;
   active: number;
   pending: number;
@@ -22,7 +22,7 @@ interface TimelinePoint {
   total: number;
 }
 
-interface DonutSlice {
+export interface DonutSlice {
   key: string;
   label: string;
   value: number;

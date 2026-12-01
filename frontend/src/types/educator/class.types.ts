@@ -6,8 +6,8 @@ export interface EducatorClassSchedule {
   endTime: string;
 }
 
-// Raw shape returned by GET /educator/classes
-// (findActiveClassesByEducator — no subject/section enrichment)
+// Shape returned by GET /educator/classes. The count and name fields are
+// resolved server-side so pages do not need their own lookup queries.
 export interface EducatorClass {
   id: string;
   org_id: string;
@@ -19,6 +19,15 @@ export interface EducatorClass {
   capacity: number; // 0 = unlimited
   deleted_at: string | null;
   schedules: EducatorClassSchedule[] | undefined;
+  enrolled_count?: number;
+  subject_name?: string | null;
+  section_name?: string | null;
+  semester_name?: string | null;
+  school_year_name?: string | null;
+  program_name?: string | null;
+  course_name?: string | null;
+  strand_name?: string | null;
+  level_name?: string | null;
 }
 
 // Enriched shape built on the frontend by joining lookup data
@@ -33,6 +42,11 @@ export interface EducatorClassEnriched extends EducatorClass {
 export const WEEKDAY_LABELS = [
   "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat",
 ] as const;
+
+/** "30/40" for a capped class, "30" when capacity is unlimited. */
+export function formatOccupancy(enrolled: number, capacity: number): string {
+  return capacity > 0 ? `${enrolled}/${capacity}` : String(enrolled);
+}
 
 export function formatSchedules(schedules: EducatorClassSchedule[] | undefined | null): string {
   if (!schedules?.length) return "No schedule";

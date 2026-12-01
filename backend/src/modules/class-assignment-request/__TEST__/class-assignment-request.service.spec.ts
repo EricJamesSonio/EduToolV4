@@ -7,9 +7,16 @@ describe('Phase 3A — ClassAssignmentRequest proof', () => {
   let db: {
     studentSchoolYear: { findFirst: jest.Mock };
     subject: { findMany: jest.Mock };
+    profile: { findFirst: jest.Mock };
   } & Record<string, unknown>;
   let audit: { logAdminAction: jest.Mock };
   let prereqService: { checkEligibility: jest.Mock };
+  let notification: {
+    createNotification: jest.Mock;
+    notifyOrgStaff: jest.Mock;
+  };
+
+  const actor = { id: 'actor-1', role: 'admin' };
 
   beforeEach(() => {
     repo = {
@@ -25,22 +32,28 @@ describe('Phase 3A — ClassAssignmentRequest proof', () => {
     db = {
       studentSchoolYear: { findFirst: jest.fn().mockResolvedValue({ id: 'ssy-1', student_id: 'stu-1', status: 'active' }) },
       subject: { findMany: jest.fn().mockResolvedValue([{ id: 'subj-1', name: 'Math 1' }, { id: 'subj-2', name: 'Math 2' }]) },
+      profile: { findFirst: jest.fn().mockResolvedValue({ full_name: 'Student One' }) },
     } as unknown as typeof db;
 
     audit = { logAdminAction: jest.fn().mockResolvedValue(undefined) };
     prereqService = { checkEligibility: jest.fn().mockResolvedValue({ eligible: true, missing: [] }) };
+    notification = {
+      createNotification: jest.fn().mockResolvedValue(undefined),
+      notifyOrgStaff: jest.fn().mockResolvedValue(undefined),
+    };
 
     service = new ClassAssignmentRequestService(
       repo,
       db as unknown as never,
       audit as unknown as never,
       prereqService as unknown as never,
+      notification as unknown as never,
     );
   });
 
   it('creates request before section assignment (enrolled but no section yet)', async () => {
     // SSY active even though program enrollment has no section — service only checks SSY, not section
-    const result = await service.create('org-1', 'actor-1', {
+    const result = await service.create('org-1', actor, {
       studentSchoolYearId: 'ssy-1',
       origin: 'student_request',
       studentRequestedSubjectIds: ['subj-1', 'subj-2'],
@@ -62,7 +75,7 @@ describe('Phase 3A — ClassAssignmentRequest proof', () => {
   it('rejects duplicate pending request', async () => {
     repo.findPendingByStudentSchoolYear.mockResolvedValue({ id: 'existing' } as never);
     await expect(
-      service.create('org-1', 'actor-1', {
+      service.create('org-1', actor, {
         studentSchoolYearId: 'ssy-1',
         origin: 'student_request',
         studentRequestedSubjectIds: ['subj-1'],

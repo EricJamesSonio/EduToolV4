@@ -16,6 +16,7 @@ import {
   BarChart2,
   ClipboardList,
   Video,
+  Users,
   HelpCircle,
 } from "lucide-react";
 
@@ -57,6 +58,7 @@ export function EducatorSidebar() {
           label: "Current Class",
           items: [
             { label: "Overview", href: `/educator/classes/${classId}`, icon: LayoutGrid, exact: true },
+            { label: "Students", href: `/educator/classes/${classId}/students`, icon: Users },
             { label: "Lessons", href: `/educator/classes/${classId}/lessons`, icon: FileText },
             { label: "Presentations", href: `/educator/classes/${classId}/presentations`, icon: Presentation },
             { label: "Assessments", href: `/educator/classes/${classId}/assessments`, icon: ClipboardCheck },

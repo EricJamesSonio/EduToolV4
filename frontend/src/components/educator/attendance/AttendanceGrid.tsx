@@ -2,8 +2,16 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { format } from "date-fns";
-import { Loader2, Save, Check } from "lucide-react";
+import {
+  Loader2,
+  Save,
+  Check,
+  Search,
+  ArrowUpAZ,
+  ArrowDownAZ,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 import {
@@ -13,19 +21,13 @@ import {
 import type { AttendanceGridSession } from "@/api/educator/attendance.api";
 
 type AttendanceStatus = "present" | "absent" | "late" | "excused";
+type SortDirection = "asc" | "desc";
 
 const STATUS_LABEL: Record<AttendanceStatus, string> = {
   present: "P",
   absent: "A",
   late: "L",
   excused: "E",
-};
-
-const STATUS_FILL: Record<AttendanceStatus, string> = {
-  present: "bg-success hover:bg-success/90 text-white",
-  absent: "bg-destructive hover:bg-destructive/90 text-white",
-  late: "bg-warning hover:bg-warning/90 text-white",
-  excused: "bg-info hover:bg-info/90 text-white",
 };
 
 const STATUS_COLOR: Record<AttendanceStatus, string> = {
@@ -49,8 +51,9 @@ const ALL_STATUSES: AttendanceStatus[] = [
   "excused",
 ];
 
-const CELL_BASE =
-  "flex h-12 w-full items-center justify-center text-xs font-bold tabular-nums transition-colors";
+const CELL_WRAP = "flex h-12 w-full items-center justify-center";
+const PILL =
+  "flex h-8 w-8 items-center justify-center rounded-md text-xs font-bold tabular-nums transition-all";
 
 function formatTime(iso: string): string {
   try {
@@ -101,7 +104,7 @@ function CellPopover({
             "flex h-7 w-7 items-center justify-center rounded text-xs font-bold transition-colors",
             current === s
               ? STATUS_COLOR[s]
-              : "text-muted-foreground hover:bg-muted",
+              : "text-muted-foreground hover:bg-primary/10 hover:text-foreground",
           )}
           title={STATUS_NAME[s]}
         >
@@ -112,8 +115,6 @@ function CellPopover({
   );
 }
 
-// The cell IS the status block: the whole table cell is filled with the
-// status colour and the whole cell is the click target.
 function Cell({
   status,
   enabled,
@@ -126,45 +127,48 @@ function Cell({
   const [open, setOpen] = useState(false);
 
   if (!enabled) {
-    // Future session: a recorded status (set automatically from an
-    // assessment submission) is shown but cannot be changed.
     if (status) {
       return (
         <div
+          className={CELL_WRAP}
           title={`${STATUS_NAME[status]} (recorded from an assessment, locked until the day)`}
-          className={cn(CELL_BASE, "cursor-not-allowed", STATUS_COLOR[status])}
         >
-          {STATUS_LABEL[status]}
+          <span
+            className={cn(
+              PILL,
+              "cursor-not-allowed opacity-70",
+              STATUS_COLOR[status],
+            )}
+          >
+            {STATUS_LABEL[status]}
+          </span>
         </div>
       );
     }
 
     return (
-      <div
-        className={cn(
-          CELL_BASE,
-          "cursor-not-allowed bg-muted/20 text-muted-foreground/25",
-        )}
-      >
-        —
+      <div className={CELL_WRAP} title="This session has not happened yet">
+        <span className="text-xs text-muted-foreground/30">·</span>
       </div>
     );
   }
 
   return (
     <div className="relative">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        title={status ? STATUS_NAME[status] : "Mark attendance"}
-        className={cn(
-          CELL_BASE,
-          status
-            ? STATUS_FILL[status]
-            : "bg-card text-muted-foreground/40 hover:bg-muted/60 hover:text-muted-foreground/70",
-        )}
-      >
-        {status ? STATUS_LABEL[status] : "—"}
-      </button>
+      <div className={CELL_WRAP}>
+        <button
+          onClick={() => setOpen((v) => !v)}
+          title={status ? STATUS_NAME[status] : "Mark attendance"}
+          className={cn(
+            PILL,
+            status
+              ? cn(STATUS_COLOR[status], "hover:scale-105 hover:shadow-sm")
+              : "text-muted-foreground/40 hover:text-foreground hover:ring-1 hover:ring-primary/40",
+          )}
+        >
+          {status ? STATUS_LABEL[status] : "—"}
+        </button>
+      </div>
       {open && (
         <CellPopover
           current={status}
@@ -188,10 +192,27 @@ export function AttendanceGrid({ classId }: Props) {
   const mutation = useSaveAttendanceGrid(classId);
   const [dirty, setDirty] = useState<Set<string>>(new Set());
   const [local, setLocal] = useState<Record<string, AttendanceStatus>>({});
+  const [search, setSearch] = useState("");
+  const [sortDir, setSortDir] = useState<SortDirection>("asc");
 
   const { students, sessions } = data ?? { students: [], sessions: [] };
 
-  // Group sessions by week number
+  const visibleStudents = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const filtered = term
+      ? students.filter(
+          (s) =>
+            s.name.toLowerCase().includes(term) ||
+            s.code.toLowerCase().includes(term),
+        )
+      : students;
+
+    const sorted = [...filtered].sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+    );
+    return sortDir === "asc" ? sorted : sorted.reverse();
+  }, [students, search, sortDir]);
+
   const weekGroups = useMemo(() => {
     const map = new Map<number, AttendanceGridSession[]>();
     for (const s of sessions) {
@@ -286,47 +307,75 @@ export function AttendanceGrid({ classId }: Props) {
 
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-          <span className="font-semibold text-foreground">Legend:</span>
-          {ALL_STATUSES.map((s) => (
-            <span key={s} className="flex items-center gap-1">
-              <span
-                className={cn(
-                  "inline-flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold",
-                  STATUS_COLOR[s],
-                )}
-              >
-                {STATUS_LABEL[s]}
-              </span>
-              {STATUS_NAME[s]}
-            </span>
-          ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search student..."
+              className="h-9 w-56 pl-8"
+            />
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9 gap-1.5"
+            onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
+            title="Sort by name"
+          >
+            {sortDir === "asc" ? (
+              <ArrowUpAZ className="h-4 w-4" />
+            ) : (
+              <ArrowDownAZ className="h-4 w-4" />
+            )}
+            {sortDir === "asc" ? "Name A-Z" : "Name Z-A"}
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            {visibleStudents.length} of {students.length} students
+          </span>
         </div>
 
-        {dirty.size > 0 && (
-          <Button
-            size="sm"
-            onClick={handleSave}
-            disabled={mutation.isPending}
-            className="gap-1.5"
-          >
-            {mutation.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Save className="h-3.5 w-3.5" />
-            )}
-            Save {dirty.size} change{dirty.size > 1 ? "s" : ""}
-          </Button>
-        )}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+            <span className="font-semibold text-foreground">Legend:</span>
+            {ALL_STATUSES.map((s) => (
+              <span key={s} className="flex items-center gap-1">
+                <span
+                  className={cn(
+                    "inline-flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold",
+                    STATUS_COLOR[s],
+                  )}
+                >
+                  {STATUS_LABEL[s]}
+                </span>
+                {STATUS_NAME[s]}
+              </span>
+            ))}
+          </div>
+
+          {dirty.size > 0 && (
+            <Button
+              size="sm"
+              onClick={handleSave}
+              disabled={mutation.isPending}
+              className="gap-1.5"
+            >
+              {mutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Save className="h-3.5 w-3.5" />
+              )}
+              Save {dirty.size} change{dirty.size > 1 ? "s" : ""}
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Scrollable table */}
       <div className="overflow-auto rounded-lg border border-border/60 bg-card">
         <table className="w-full border-collapse text-sm">
           <thead>
-            {/* Week group header row */}
             <tr className="bg-card">
               <th className="sticky left-0 z-10 min-w-[180px] whitespace-nowrap border-b border-r border-border/40 bg-card px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Student
@@ -342,7 +391,6 @@ export function AttendanceGrid({ classId }: Props) {
               ))}
             </tr>
 
-            {/* Session date header row */}
             <tr className="bg-card">
               <th className="sticky left-0 z-10 border-b border-r border-border/40 bg-card px-3 py-1.5" />
               {sessions.map((s) => (
@@ -360,28 +408,41 @@ export function AttendanceGrid({ classId }: Props) {
           </thead>
 
           <tbody>
-            {students.map((student) => (
-              <tr
-                key={student.id}
-                className="border-t border-border/30 transition-colors hover:bg-muted/10"
-              >
-                <td className="sticky left-0 z-10 whitespace-nowrap border-r border-border/40 bg-card px-3 py-2 text-xs font-medium text-foreground shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
-                  {student.name}
+            {visibleStudents.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={sessions.length + 1}
+                  className="px-3 py-10 text-center text-sm text-muted-foreground"
+                >
+                  No students match &quot;{search}&quot;.
                 </td>
-                {sessions.map((s) => (
-                  <td
-                    key={s.id}
-                    className="border-r border-border/30 p-0 last:border-r-0"
-                  >
-                    <Cell
-                      status={getStatus(student.id, s.id)}
-                      enabled={new Date(s.date) <= now}
-                      onSelect={(st) => handleCellSelect(student.id, s.id, st)}
-                    />
-                  </td>
-                ))}
               </tr>
-            ))}
+            ) : (
+              visibleStudents.map((student) => (
+                <tr
+                  key={student.id}
+                  className="group border-t border-border/30 transition-colors hover:bg-primary/5"
+                >
+                  <td className="sticky left-0 z-10 whitespace-nowrap border-r border-border/40 bg-card px-3 py-2 text-xs font-medium text-foreground shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
+                    {student.name}
+                  </td>
+                  {sessions.map((s) => (
+                    <td
+                      key={s.id}
+                      className="border-r border-border/30 p-0 last:border-r-0"
+                    >
+                      <Cell
+                        status={getStatus(student.id, s.id)}
+                        enabled={new Date(s.date) <= now}
+                        onSelect={(st) =>
+                          handleCellSelect(student.id, s.id, st)
+                        }
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

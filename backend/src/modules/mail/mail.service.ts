@@ -1,28 +1,23 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import * as nodemailer from 'nodemailer';
+import { MAIL_PROVIDER } from './providers/mail-provider.interface';
+import type { MailProvider } from './providers/mail-provider.interface';
 
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
-  private transporter: nodemailer.Transporter;
 
-  constructor(private readonly configService: ConfigService) {
-    this.transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: this.configService.get<string>('GMAIL_EMAIL'),
-        pass: this.configService.get<string>('GMAIL_APP_PASSWORD'),
-      },
-    });
-  }
+  constructor(
+    private readonly configService: ConfigService,
+    @Inject(MAIL_PROVIDER) private readonly provider: MailProvider,
+  ) {}
 
   async sendOtpEmail(to: string, code: string): Promise<void> {
     const appName = this.configService.get<string>('APP_NAME') ?? 'EduTool';
 
     try {
-      await this.transporter.sendMail({
-        from: `"${appName}" <${this.configService.get<string>('GMAIL_EMAIL')}>`,
+      await this.provider.send({
+        fromName: appName,
         to,
         subject: `Your ${appName} Verification Code`,
         html: this.otpTemplate(code, appName),
@@ -42,8 +37,8 @@ export class MailService {
     const appName = this.configService.get<string>('APP_NAME') ?? 'EduTool';
 
     try {
-      await this.transporter.sendMail({
-        from: `"${appName}" <${this.configService.get<string>('GMAIL_EMAIL')}>`,
+      await this.provider.send({
+        fromName: appName,
         to: recipient,
         subject: `Your ${appName} Admin Account Credentials`,
         html: this.credentialsTemplate(loginEmail, password, appName),
@@ -62,8 +57,8 @@ export class MailService {
     const appName = this.configService.get<string>('APP_NAME') ?? 'EduTool';
 
     try {
-      await this.transporter.sendMail({
-        from: `"${appName}" <${this.configService.get<string>('GMAIL_EMAIL')}>`,
+      await this.provider.send({
+        fromName: appName,
         to,
         subject: `Update on your ${appName} Registration Request`,
         html: this.rejectionTemplate(reason, appName),
@@ -82,8 +77,8 @@ export class MailService {
     const appName = this.configService.get<string>('APP_NAME') ?? 'EduTool';
 
     try {
-      await this.transporter.sendMail({
-        from: `"${appName}" <${this.configService.get<string>('GMAIL_EMAIL')}>`,
+      await this.provider.send({
+        fromName: appName,
         to,
         subject: `Action needed: update your ${appName} Registration Request`,
         html: this.revisionNeededTemplate(fieldNotes, appName),
@@ -111,8 +106,8 @@ export class MailService {
     const appName = this.configService.get<string>('APP_NAME') ?? 'EduTool';
 
     try {
-      await this.transporter.sendMail({
-        from: `"${appName}" <${this.configService.get<string>('GMAIL_EMAIL')}>`,
+      await this.provider.send({
+        fromName: appName,
         to: recipient,
         subject: `Your ${appName} Student Account Credentials`,
         html: this.credentialsTemplate(loginEmail, password, appName),
@@ -136,8 +131,8 @@ export class MailService {
     const appName = this.configService.get<string>('APP_NAME') ?? 'EduTool';
 
     try {
-      await this.transporter.sendMail({
-        from: `"${appName}" <${this.configService.get<string>('GMAIL_EMAIL')}>`,
+      await this.provider.send({
+        fromName: appName,
         to,
         subject: `${orgName} — Application Submitted`,
         html: this.applicationConfirmationTemplate(
@@ -398,8 +393,8 @@ export class MailService {
     const s = count === 1 ? '' : 's';
 
     try {
-      await this.transporter.sendMail({
-        from: `"${appName}" <${this.configService.get<string>('GMAIL_EMAIL')}>`,
+      await this.provider.send({
+        fromName: appName,
         to,
         subject: `You have ${count} new concern${s} in ${appName}`,
         html: this.concernDigestTemplate(count, s, appName),

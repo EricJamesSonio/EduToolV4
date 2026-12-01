@@ -96,7 +96,7 @@ interface MetaRow {
   _count: { submissions: number };
 }
 
-interface ClassWrite {
+export interface ClassWrite {
   classId: string;
   subjectName: string;
   rowsWritten: number;
@@ -104,10 +104,32 @@ interface ClassWrite {
   unmatched: number;
 }
 
-interface MasterWrite {
+export interface MasterWrite {
   classes: ClassWrite[];
   ambiguousRows: number;
 }
+
+export interface MineTemplateClass {
+  classId: string;
+  subjectName: string;
+  sectionName: string | null;
+  submittedAt: Date | null;
+}
+
+export interface TemplateMetaView {
+  id: string;
+  name: string;
+  fileName: string;
+  schoolYearId: string;
+  schoolYearName: string;
+  programId: string | null;
+  programName: string | null;
+  submissionCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type MineTemplate = TemplateMetaView & { classes: MineTemplateClass[] };
 
 function resolveProgramId(subject: ClassRow['subject']): string | null {
   return (
@@ -572,7 +594,7 @@ export class GradeTemplateService {
       submissions.map((s) => [`${s.template_id}:${s.class_id}`, s]),
     );
 
-    const out = [];
+    const out: MineTemplate[] = [];
     for (const t of templates) {
       const matching = classes.filter(
         (c) => c.school_year_id === t.school_year_id && appliesTo(t, c),
@@ -1147,7 +1169,7 @@ export class GradeTemplateService {
   private toMeta(
     row: MetaRow,
     names: { years: Map<string, string>; programs: Map<string, string> },
-  ) {
+  ): TemplateMetaView {
     return {
       id: row.id,
       name: row.name,

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '@/core/database/database.provider';
 import type { StudentAcademicStructure } from './enrollment-eligibility.util';
 import type { ClassEnrollmentOutcome } from '@prisma/client';
+import { parseLevelRank } from '../subject-prerequisite/subject-prerequisite.utils';
 
 const CLOSED_OUTCOMES: ClassEnrollmentOutcome[] = [
   'completed',
@@ -44,6 +45,7 @@ export class EnrollmentRepository {
       include: {
         programEnrollments: {
           where: { status: 'active' },
+          include: { level: { select: { name: true } } },
         },
       },
     });
@@ -57,6 +59,8 @@ export class EnrollmentRepository {
       courseId: pe.course_id,
       strandId: pe.strand_id,
       sectionId: pe.section_id,
+      isIrregular: !pe.is_regular,
+      levelRank: parseLevelRank(pe.level?.name ?? null),
     };
   }
 
