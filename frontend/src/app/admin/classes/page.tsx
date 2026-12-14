@@ -6,7 +6,7 @@ import { useAsyncQuery } from "@/hooks/hook-factory.utils";
 import { useSearchParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { AxiosError } from "axios";
-import { DoorOpen, GraduationCap, Plus, Wand2 } from "lucide-react";
+import { DoorOpen, GraduationCap, Plus } from "lucide-react";
 import { useClassPreset } from "@/hooks/admin/useClassPreset";
 import { ClassPresetButton } from "@/components/admin/class/ClassPresetButton";
 
@@ -67,13 +67,12 @@ function ClassesPageInner(): React.JSX.Element {
     () => schoolYearApi.getAll(),
   );
 
-const schoolYears = toArray<SchoolYear>(schoolYearsRaw);
+  const schoolYears = toArray<SchoolYear>(schoolYearsRaw);
 
   // ✅ Controlled selected school year
   const [selectedSchoolYearId, setSelectedSchoolYearId] = useState<
     string | null
   >(null);
-
 
   // ===== Queries scoped to School Year =====
   const {
@@ -143,11 +142,11 @@ const schoolYears = toArray<SchoolYear>(schoolYearsRaw);
     () => semesterApi.getAll(),
   );
 
-   const { data: programsRaw } = useAsyncQuery(
-     queryKeys.admin.programs.list({ schoolYearId: selectedSchoolYearId }),
-     () => programApi.getAll(selectedSchoolYearId!),
-     { enabled: !!selectedSchoolYearId },
-   );
+  const { data: programsRaw } = useAsyncQuery(
+    queryKeys.admin.programs.list({ schoolYearId: selectedSchoolYearId }),
+    () => programApi.getAll(selectedSchoolYearId!),
+    { enabled: !!selectedSchoolYearId },
+  );
   const programsForPreset = toArray<{ id: string; name: string }>(programsRaw);
 
   const { preset, savePreset, setEnabled, clearPreset } = useClassPreset(selectedSchoolYearId);
@@ -287,20 +286,6 @@ const schoolYears = toArray<SchoolYear>(schoolYearsRaw);
             <DoorOpen className="mr-1.5 h-4 w-4" />
             Rooms
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              ensureOrganization(() =>
-                router.push(
-                  `/admin/classes/generate?schoolYearId=${selectedSchoolYearId}`,
-                ),
-              )
-            }
-          >
-            <Wand2 className="mr-1.5 h-4 w-4" />
-            Auto-generate
-          </Button>
           <Button onClick={() => ensureOrganization(() => setCreateOpen(true))} size="sm">
             <Plus className="mr-1.5 h-4 w-4" />
             New Class
@@ -308,12 +293,12 @@ const schoolYears = toArray<SchoolYear>(schoolYearsRaw);
         </div>
       )}
 
-<ClassesFilterBar
-  filters={filters}
-  schoolYearId={selectedSchoolYearId}
-/>
+      <ClassesFilterBar
+        filters={filters}
+        schoolYearId={selectedSchoolYearId}
+      />
 
-<AsyncListState
+      <AsyncListState
         isLoading={isLoading}
         isError={classesError}
         isEmpty={classes.length === 0}
@@ -349,21 +334,20 @@ const schoolYears = toArray<SchoolYear>(schoolYearsRaw);
       </AsyncListState>
 
       {createOpen && (
-  <CreateClassDialog
-    open={createOpen}
-     onClose={() => setCreateOpen(false)}
-    defaultSubjectId={defaultSubjectId}
-     schoolYearId={selectedSchoolYearId}
-     schoolYearName={
-       schoolYears.find((sy) => sy.id === selectedSchoolYearId)?.name ?? null
-
-     }
+        <CreateClassDialog
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          defaultSubjectId={defaultSubjectId}
+          schoolYearId={selectedSchoolYearId}
+          schoolYearName={
+            schoolYears.find((sy) => sy.id === selectedSchoolYearId)?.name ?? null
+          }
           defaultProgramId={presetActive ? preset!.programId : undefined}
-     defaultSemesterId={presetActive ? preset!.semesterId : undefined}
-     defaultTrackId={presetActive ? preset!.trackId : undefined}
-     defaultLevelId={presetActive ? preset!.levelId : undefined}
-     defaultSectionId={presetActive ? preset!.sectionId : undefined}
-   />
+          defaultSemesterId={presetActive ? preset!.semesterId : undefined}
+          defaultTrackId={presetActive ? preset!.trackId : undefined}
+          defaultLevelId={presetActive ? preset!.levelId : undefined}
+          defaultSectionId={presetActive ? preset!.sectionId : undefined}
+        />
       )}
 
       {archiveTarget && (
