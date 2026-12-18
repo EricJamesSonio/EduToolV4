@@ -6,10 +6,12 @@ import {
   ClassGradeStudent,
   ClassGradeTerm,
   ClassGradesResponse,
+  ClassMark,
   GradeClassesResponse,
   GradeClassSummary,
   SchoolYearGradeClassesQueryDto,
 } from './dto/school-year-grades.dto';
+import { resolvePassFail } from './school-year-grade-mark.util';
 
 function mean(values: number[]): number {
   return values.reduce((sum, v) => sum + v, 0) / values.length;
@@ -177,6 +179,7 @@ export class SchoolYearGradeClassesService {
             name: true,
             code: true,
             program_id: true,
+            level_id: true,
             level: { select: { program_id: true } },
             course: { select: { program_id: true } },
             strand: { select: { program_id: true } },
@@ -186,83 +189,57 @@ export class SchoolYearGradeClassesService {
     });
     if (!cls) throw new NotFoundException('Class not found.');
 
-    const [enrollments, gradeRows, educator, semester, classSection, templateTerms] =
-      await Promise.all([
-        this.db.enrollment.findMany({
-          where: { org_id: orgId, class_id: classId, status: 'active' },
-          select: { student_id: true },
-        }),
-        this.db.grade.findMany({
-          where: { org_id: orgId, class_id: classId },
-          select: {
-            student_id: true,
-            term_id: true,
-            final_score: true,
-            final_grade: true,
-            is_locked: true,
-          },
-        }),
-        this.db.account.findFirst({
-          where: { id: cls.educator_id, org_id: orgId },
-          select: { profile: { select: { full_name: true } } },
-        }),
-        this.db.semester.findUnique({
-          where: { id: cls.semester_id },
-          select: { name: true },
-        }),
-        cls.section_id
-          ? this.db.section.findFirst({
-              where: { id: cls.section_id, org_id: orgId },
-              select: { id: true, name: true },
-            })
-          : Promise.resolve(null),
-        this.resolveTerms(cls),
-      ]);
+    const [
+      enrollments,
+      gradeRows,
+      educator,
+      semester,
+      classSection,
+      templateTerms,
+      gradeLock,
+    ] = await Promise.all([
+      this.db.enrollment.findMany({
+        where: { org_id: orgId, class_id: classId, status: 'active' },
+        select: { student_id: true, outcome: true },
+      }),
+      this.db.grade.findMany({
+        where: { org_id: orgId, class_id: classId },
+        select: {
+          student_id: true,
+          term_id: true,
+          final_score: true,
+          final_grade: true,
+          is_locked: true,
+        },
+      }),
+      this.db.account.findFirst({
+        where: { id: cls.educator_id, org_id: orgId },
+        select: { profile: { select: { full_name: true } } },
+      }),
+      this.db.semester.findUnique({
+        where: { id: cls.semester_id },
+        select: { name: true },
+      }),
+      cls.section_id
+        ? this.db.section.findFirst({
+            where: { id: cls.section_id, org_id: orgId },
+            select: { id: true, name: true },
+          })
+        : Promise.resolve(null),
+      this.resolveTerms(cls),
+      this.db.gradeLock.findUnique({
+        where: { class_id: classId },
+        select: { is_locked: true },
+      }),
+    ]);
 
     const studentIds = unique([
       ...enrollments.map((e) => e.student_id),
       ...gradeRows.map((g) => g.student_id),
     ]);
-
-    const [accounts, programEnrollments] =
-      studentIds.length > 0
-        ? await Promise.all([
-            this.db.account.findMany({
-              where: { id: { in: studentIds }, org_id: orgId },
-              select: {
-                id: true,
-                profile: { select: { full_name: true, metadata: true } },
-              },
-            }),
-            this.db.studentProgramEnrollment.findMany({
-              where: {
-                org_id: orgId,
-                status: ProgramEnrollmentStatus.active,
-                studentSchoolYear: {
-                  school_year_id: schoolYearId,
-                  student_id: { in: studentIds },
-                },
-              },
-              select: {
-                is_regular: true,
-                section: { select: { id: true, name: true } },
-                studentSchoolYear: { select: { student_id: true } },
-              },
-            }),
-          ])
-        : [[], []];
-
-    const accountById = new Map(accounts.map((a) => [a.id, a]));
-    const enrollmentByStudent = new Map<
-      string,
-      (typeof programEnrollments)[number]
-    >();
-    for (const pe of programEnrollments) {
-      const studentId = pe.studentSchoolYear.student_id;
-      if (!enrollmentByStudent.has(studentId)) {
-        enrollmentByStudent.set(studentId, pe);
-      }
-    }
+    const tookIds = new Set(studentIds);
+    const outcomeByStudent = new Map<string, string | null>();
+    for (const e of enrollments) outcomeByStudent.set(e.student_id, e.outcome);
 
     const terms: ClassGradeTerm[] = [...templateTerms];
     const knownTermIds = new Set(terms.map((t) => t.termId));
@@ -292,7 +269,80 @@ export class SchoolYearGradeClassesService {
       });
     }
 
-    const students: ClassGradeStudent[] = studentIds.map((studentId) => {
+    const allLocked =
+      studentIds.length > 0 &&
+      terms.length > 0 &&
+      studentIds.every((id) =>
+        terms.every(
+          (t) => gradesByStudent.get(id)?.get(t.termId)?.isLocked === true,
+        ),
+      );
+    const isFinalized = gradeLock?.is_locked === true || allLocked;
+
+    const levelId = cls.subject.level_id;
+    const extraEnrollments =
+      isFinalized && (cls.section_id || levelId)
+        ? await this.db.studentProgramEnrollment.findMany({
+            where: {
+              org_id: orgId,
+              status: ProgramEnrollmentStatus.active,
+              ...(cls.section_id
+                ? { section_id: cls.section_id }
+                : { level_id: levelId ?? undefined }),
+              studentSchoolYear: {
+                school_year_id: schoolYearId,
+                student_id: { notIn: studentIds },
+              },
+            },
+            select: { studentSchoolYear: { select: { student_id: true } } },
+          })
+        : [];
+    const extraIds = unique(
+      extraEnrollments.map((e) => e.studentSchoolYear.student_id),
+    );
+    const allIds = [...studentIds, ...extraIds];
+
+    const [accounts, programEnrollments] =
+      allIds.length > 0
+        ? await Promise.all([
+            this.db.account.findMany({
+              where: { id: { in: allIds }, org_id: orgId },
+              select: {
+                id: true,
+                profile: { select: { full_name: true, metadata: true } },
+              },
+            }),
+            this.db.studentProgramEnrollment.findMany({
+              where: {
+                org_id: orgId,
+                status: ProgramEnrollmentStatus.active,
+                studentSchoolYear: {
+                  school_year_id: schoolYearId,
+                  student_id: { in: allIds },
+                },
+              },
+              select: {
+                is_regular: true,
+                section: { select: { id: true, name: true } },
+                studentSchoolYear: { select: { student_id: true } },
+              },
+            }),
+          ])
+        : [[], []];
+
+    const accountById = new Map(accounts.map((a) => [a.id, a]));
+    const enrollmentByStudent = new Map<
+      string,
+      (typeof programEnrollments)[number]
+    >();
+    for (const pe of programEnrollments) {
+      const studentId = pe.studentSchoolYear.student_id;
+      if (!enrollmentByStudent.has(studentId)) {
+        enrollmentByStudent.set(studentId, pe);
+      }
+    }
+
+    const students: ClassGradeStudent[] = allIds.map((studentId) => {
       const account = accountById.get(studentId);
       const meta = (account?.profile?.metadata ?? {}) as Record<
         string,
@@ -306,13 +356,38 @@ export class SchoolYearGradeClassesService {
       const scores = Array.from(cells.values()).map(
         (c: ClassGradeCell) => c.finalScore,
       );
+      const isRegular = pe?.is_regular ?? false;
+      const tookClass = tookIds.has(studentId);
+
+      let mark: ClassMark | null = null;
+      if (isFinalized) {
+        if (tookClass) {
+          let lastGrade: string | null = null;
+          for (let i = terms.length - 1; i >= 0; i -= 1) {
+            const cell = cells.get(terms[i].termId);
+            if (cell) {
+              lastGrade = cell.finalGrade;
+              break;
+            }
+          }
+          mark = resolvePassFail(
+            lastGrade,
+            outcomeByStudent.get(studentId) ?? null,
+          );
+        } else {
+          mark = isRegular ? 'not_applicable' : 'irregular';
+        }
+      }
+
       return {
         studentId,
         studentName: account?.profile?.full_name ?? 'Unknown',
         studentCode: typeof meta.studentId === 'string' ? meta.studentId : '',
         sectionId: section?.id ?? null,
         sectionName: section?.name ?? null,
-        isRegular: pe?.is_regular ?? false,
+        isRegular,
+        tookClass,
+        mark,
         grades,
         average: scores.length > 0 ? round2(mean(scores)) : null,
       };
@@ -345,6 +420,7 @@ export class SchoolYearGradeClassesService {
         educatorName: educator?.profile?.full_name ?? null,
         semesterName: semester?.name ?? null,
       },
+      isFinalized,
       terms,
       students,
       termAverages,
