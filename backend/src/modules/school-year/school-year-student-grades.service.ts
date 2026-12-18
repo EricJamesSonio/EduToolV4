@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '@/core/database/database.provider';
 import {
   StudentYearGradeClass,
+  StudentYearGradeSemester,
   StudentYearGradeTerm,
   StudentYearGradesResponse,
 } from './dto/school-year-student-grades.dto';
@@ -81,12 +82,12 @@ export class SchoolYearStudentGradesService {
     ]);
 
     if (classIds.size === 0) {
-      return { schoolYearId, overallAverage: null, classes: [] };
+      return { schoolYearId, overallAverage: null, semesters: [], classes: [] };
     }
 
     const termIds = Array.from(new Set(gradeRows.map((g) => g.term_id)));
 
-    const [classes, terms] = await Promise.all([
+    const [classes, gradedTerms] = await Promise.all([
       this.db.class.findMany({
         where: { id: { in: Array.from(classIds) }, org_id: orgId },
         select: {
@@ -105,46 +106,77 @@ export class SchoolYearStudentGradesService {
       termIds.length > 0
         ? this.db.semesterTemplateTerm.findMany({
             where: { id: { in: termIds } },
-            select: {
-              id: true,
-              name: true,
-              order_index: true,
-              semester: { select: { order_index: true } },
-            },
+            select: { id: true, name: true, order_index: true },
           })
         : Promise.resolve([]),
     ]);
 
     const semesterIds = Array.from(new Set(classes.map((c) => c.semester_id)));
-    const semesters =
+    const semesterRows =
       semesterIds.length > 0
         ? await this.db.semester.findMany({
             where: { id: { in: semesterIds }, org_id: orgId },
-            select: { id: true, name: true, start_date: true },
+            select: {
+              id: true,
+              name: true,
+              start_date: true,
+              templateSemester: {
+                select: {
+                  terms: {
+                    select: { id: true, name: true, order_index: true },
+                    orderBy: { order_index: 'asc' },
+                  },
+                },
+              },
+            },
           })
         : [];
 
-    const semesterById = new Map(semesters.map((s) => [s.id, s]));
-    const termById = new Map(terms.map((t) => [t.id, t]));
-    const termOrder = (termId: string): number => {
-      const t = termById.get(termId);
-      if (!t) return Number.MAX_SAFE_INTEGER;
-      return t.semester.order_index * 1000 + t.order_index;
-    };
+    const semesterById = new Map(semesterRows.map((s) => [s.id, s]));
+
+    const termById = new Map<string, { name: string; order: number }>();
+    for (const t of gradedTerms) {
+      termById.set(t.id, { name: t.name, order: t.order_index });
+    }
+    for (const s of semesterRows) {
+      for (const t of s.templateSemester?.terms ?? []) {
+        termById.set(t.id, { name: t.name, order: t.order_index });
+      }
+    }
+
+    const semesters: StudentYearGradeSemester[] = semesterRows
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        startDate: s.start_date ? s.start_date.toISOString() : null,
+        terms: (s.templateSemester?.terms ?? []).map((t) => ({
+          termId: t.id,
+          termName: t.name,
+          order: t.order_index,
+        })),
+      }))
+      .sort((a, b) => {
+        const x = a.startDate ? new Date(a.startDate).getTime() : Infinity;
+        const y = b.startDate ? new Date(b.startDate).getTime() : Infinity;
+        return x - y || a.name.localeCompare(b.name);
+      });
 
     const result: StudentYearGradeClass[] = classes
       .map((cls) => {
         const termEntries: StudentYearGradeTerm[] = (
           gradesByClass.get(cls.id) ?? []
         )
-          .map((g) => ({
-            termId: g.term_id,
-            termName: termById.get(g.term_id)?.name ?? 'Term',
-            order: termOrder(g.term_id),
-            finalScore: g.final_score,
-            finalGrade: g.final_grade,
-            isLocked: g.is_locked,
-          }))
+          .map((g) => {
+            const term = termById.get(g.term_id);
+            return {
+              termId: g.term_id,
+              termName: term?.name ?? 'Term',
+              order: term?.order ?? Number.MAX_SAFE_INTEGER,
+              finalScore: g.final_score,
+              finalGrade: g.final_grade,
+              isLocked: g.is_locked,
+            };
+          })
           .sort((a, b) => a.order - b.order);
 
         const semester = semesterById.get(cls.semester_id);
@@ -178,6 +210,7 @@ export class SchoolYearStudentGradesService {
       schoolYearId,
       overallAverage:
         classAverages.length > 0 ? round2(mean(classAverages)) : null,
+      semesters,
       classes: result,
     };
   }
