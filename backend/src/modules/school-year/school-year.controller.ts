@@ -16,6 +16,7 @@ import { SchoolYearService } from './school-year.service';
 import { SchoolYearReadinessService } from './school-year-readiness.service';
 import { SchoolYearGradesService } from './school-year-grades.service';
 import { SchoolYearGradeClassesService } from './school-year-grade-classes.service';
+import { SchoolYearStudentGradesService } from './school-year-student-grades.service';
 import {
   CreateSchoolYearDto,
   UpdateSchoolYearDto,
@@ -38,6 +39,7 @@ export class SchoolYearController {
     private readonly readinessService: SchoolYearReadinessService,
     private readonly gradesService: SchoolYearGradesService,
     private readonly gradeClassesService: SchoolYearGradeClassesService,
+    private readonly studentGradesService: SchoolYearStudentGradesService,
   ) {}
 
   /**
@@ -124,6 +126,20 @@ export class SchoolYearController {
     @Param('classId') classId: string,
   ) {
     return this.gradeClassesService.getClassGrades(orgId, id, classId);
+  }
+
+  /**
+   * GET /school-years/:id/grades/students/:studentId  @Roles(ADMIN)
+   * One student's classes and term grades within a single school year.
+   */
+  @Get(':id/grades/students/:studentId')
+  @Roles('admin')
+  async getStudentGrades(
+    @CurrentUser('org_id') orgId: string,
+    @Param('id') id: string,
+    @Param('studentId') studentId: string,
+  ) {
+    return this.studentGradesService.getStudentGrades(orgId, id, studentId);
   }
 
   /**
