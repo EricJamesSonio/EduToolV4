@@ -1,0 +1,42 @@
+import { useAsyncQuery } from "@/hooks/hook-factory.utils";
+import { schoolYearGradesApi } from "@/api/admin/school-year-grades.api";
+import type {
+  ClassGradesResponse,
+  GradeClassesResponse,
+  SchoolYearGradesQuery,
+  SchoolYearGradesResponse,
+} from "@/types/admin/school-year-grades.types";
+
+export const useSchoolYearGrades = (
+  schoolYearId: string,
+  query: SchoolYearGradesQuery,
+  enabled: boolean = true,
+) => {
+  return useAsyncQuery<SchoolYearGradesResponse>(
+    ["admin", "schoolYears", "grades", schoolYearId, query],
+    () => schoolYearGradesApi.getRoster(schoolYearId, query),
+    { enabled: enabled && !!schoolYearId && !!query.programId },
+  );
+};
+
+export const useSchoolYearGradeClasses = (
+  schoolYearId: string,
+  levelId: string | null,
+) => {
+  return useAsyncQuery<GradeClassesResponse>(
+    ["admin", "schoolYears", "gradeClasses", schoolYearId, levelId],
+    () => schoolYearGradesApi.getClasses(schoolYearId, levelId as string),
+    { enabled: !!schoolYearId && !!levelId },
+  );
+};
+
+export const useSchoolYearClassGrades = (
+  schoolYearId: string,
+  classId: string | null,
+) => {
+  return useAsyncQuery<ClassGradesResponse>(
+    ["admin", "schoolYears", "classGrades", schoolYearId, classId],
+    () => schoolYearGradesApi.getClassGrades(schoolYearId, classId as string),
+    { enabled: !!schoolYearId && !!classId },
+  );
+};
