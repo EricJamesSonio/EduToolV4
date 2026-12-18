@@ -32,7 +32,7 @@ const NAME_W = 220;
 const ROW1_H = 44;
 
 const HEAD =
-  "sticky border border-border bg-muted px-2 py-2 text-xs font-semibold text-left whitespace-nowrap";
+  "border border-border bg-muted px-2 py-2 text-xs font-semibold text-left whitespace-nowrap";
 const CELL = "border border-border px-2 py-1.5 text-xs whitespace-nowrap";
 
 const TYPE_LABELS: Record<GradeStudentType, string> = {
@@ -314,16 +314,15 @@ export function ClassGradesView({
               <tr style={{ height: ROW1_H }}>
                 <th
                   rowSpan={2}
-                  className={cn(HEAD, "z-30 text-center")}
-                  style={{ left: 0, minWidth: NUMBER_W, width: NUMBER_W }}
+                  className={cn(HEAD, "text-center")}
+                  style={{ minWidth: NUMBER_W, width: NUMBER_W }}
                 >
                   #
                 </th>
                 <th
                   rowSpan={2}
-                  className={cn(HEAD, "z-30")}
+                  className={HEAD}
                   style={{
-                    left: NUMBER_W,
                     minWidth: NAME_W,
                     width: NAME_W,
                   }}
@@ -411,15 +410,15 @@ export function ClassGradesView({
                   <td
                     className={cn(
                       CELL,
-                      "sticky z-10 bg-card text-center text-muted-foreground tabular-nums",
+                      "bg-card text-center text-muted-foreground tabular-nums",
                     )}
-                    style={{ left: 0, minWidth: NUMBER_W, width: NUMBER_W }}
+                    style={{ minWidth: NUMBER_W, width: NUMBER_W }}
                   >
                     {index + 1}
                   </td>
                   <td
-                    className={cn(CELL, "sticky z-10 bg-card font-medium")}
-                    style={{ left: NUMBER_W, minWidth: NAME_W, width: NAME_W }}
+                    className={cn(CELL, "bg-card font-medium")}
+                    style={{ minWidth: NAME_W, width: NAME_W }}
                   >
                     <button
                       type="button"
@@ -478,8 +477,7 @@ export function ClassGradesView({
               <tr className="bg-muted/40">
                 <td
                   colSpan={2}
-                  className={cn(CELL, "sticky z-10 bg-muted font-semibold")}
-                  style={{ left: 0 }}
+                  className={cn(CELL, "bg-muted font-semibold")}
                 >
                   Class average
                 </td>
