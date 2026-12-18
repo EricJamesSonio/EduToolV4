@@ -1,6 +1,6 @@
 # TICK-INFRA-019 — Dev compile latency: fast compilers + persistent cache
 
-Status: in-progress
+Status: ready-for-review
 Priority: medium
 Created: 2026-12-18
 Created by: agent
@@ -73,10 +73,12 @@ watch mode runs the type checker asynchronously in a forked process.
 in main checkout, then moved to worktree.
 2026-12-18 — Diagnostic: `next build` failed on a stale generated
 `frontend/.next/dev/types/validator.ts`; removed `.next/dev` only, rebuild green.
+2026-12-18 — Committed 0e1dd600 in worktree, pushed branch. Ticket moved to ready-for-review.
 
 ## Commits
 
-(pending worktree commit)
+- 0e1dd600 — perf(infra): enable Turbopack fs cache and Nest SWC typeCheck
+- Branch: agent/TICK-INFRA-019-dev-fast-compilers-caching (from origin/development c800b015, pushed)
 
 ## Notes
 
