@@ -6,6 +6,7 @@ import type {
   SchoolYearGradesQuery,
   SchoolYearGradesResponse,
 } from "@/types/admin/school-year-grades.types";
+import type { StudentYearGradesResponse } from "@/types/admin/student-grades.types";
 
 export const useSchoolYearGrades = (
   schoolYearId: string,
@@ -38,5 +39,22 @@ export const useSchoolYearClassGrades = (
     ["admin", "schoolYears", "classGrades", schoolYearId, classId],
     () => schoolYearGradesApi.getClassGrades(schoolYearId, classId as string),
     { enabled: !!schoolYearId && !!classId },
+  );
+};
+
+// Keyed under students.detail(studentId) so a student-level invalidation
+// also refreshes these grades, and each school year caches on its own.
+export const useStudentYearGrades = (
+  studentId: string,
+  schoolYearId: string | null,
+) => {
+  return useAsyncQuery<StudentYearGradesResponse>(
+    ["admin", "students", "detail", studentId, "grades", schoolYearId],
+    () =>
+      schoolYearGradesApi.getStudentGrades(schoolYearId as string, studentId),
+    {
+      enabled: !!studentId && !!schoolYearId,
+      meta: { preset: "detail" },
+    },
   );
 };

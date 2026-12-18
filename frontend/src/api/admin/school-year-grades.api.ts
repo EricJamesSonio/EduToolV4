@@ -5,6 +5,7 @@ import type {
   SchoolYearGradesQuery,
   SchoolYearGradesResponse,
 } from "@/types/admin/school-year-grades.types";
+import type { StudentYearGradesResponse } from "@/types/admin/student-grades.types";
 
 export const schoolYearGradesApi = {
   getRoster: async (
@@ -48,6 +49,17 @@ export const schoolYearGradesApi = {
       success: boolean;
       data: ClassGradesResponse;
     }>(`/school-years/${schoolYearId}/grades/classes/${classId}`);
+    return res.data.data;
+  },
+
+  getStudentGrades: async (
+    schoolYearId: string,
+    studentId: string,
+  ): Promise<StudentYearGradesResponse> => {
+    const res = await client.get<{
+      success: boolean;
+      data: StudentYearGradesResponse;
+    }>(`/school-years/${schoolYearId}/grades/students/${studentId}`);
     return res.data.data;
   },
 };

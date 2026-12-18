@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAsyncQuery } from "@/hooks/hook-factory.utils";
 import { queryKeys } from "@/hooks/queryKeys.factory";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Pencil, KeyRound, ShieldCheck, ArrowLeft, CalendarDays, ScrollText, CheckCircle2 } from "lucide-react";
+import { Pencil, KeyRound, ShieldCheck, ArrowLeft, CalendarDays, ScrollText, CheckCircle2, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import type { AxiosError } from "axios";
@@ -35,6 +35,7 @@ import { AcademicHistoryPanel } from "@/components/admin/student/detail/Academic
 import { ShiftProgramDialog } from "@/components/admin/student/detail/ShiftProgramDialog";
 import { ChangeYearDialog } from "@/components/admin/student/detail/ChangeYearDialog";
 import { SubjectCompletionPanel } from "@/components/admin/student/detail/SubjectCompletionPanel";
+import { StudentGradesPanel } from "@/components/admin/student/detail/StudentGradesPanel";
 import { SchedulePanel } from "@/components/shared/SchedulePanel";
 import {
   Tabs, TabsContent, TabsList, TabsTrigger,
@@ -295,6 +296,10 @@ export default function StudentDetailPage({
             <ScrollText className="h-3.5 w-3.5" />
             Academic History
           </TabsTrigger>
+          <TabsTrigger value="grades" className="gap-1.5">
+            <GraduationCap className="h-3.5 w-3.5" />
+            Grades
+          </TabsTrigger>
           <TabsTrigger value="completion" className="gap-1.5">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Subject Completion
@@ -310,6 +315,10 @@ export default function StudentDetailPage({
             studentId={id}
             schoolYearId={activeSchoolYearId ?? undefined}
           />
+        </TabsContent>
+
+        <TabsContent value="grades">
+          <StudentGradesPanel studentId={id} />
         </TabsContent>
 
         <TabsContent value="completion">
