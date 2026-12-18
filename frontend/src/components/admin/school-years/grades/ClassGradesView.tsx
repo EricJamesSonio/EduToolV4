@@ -279,7 +279,7 @@ export function ClassGradesView({
                 <th
                   rowSpan={2}
                   className={cn(HEAD, "z-30 text-center")}
-                  style={{ top: 0, left: 0, minWidth: NUMBER_W, width: NUMBER_W }}
+                  style={{ left: 0, minWidth: NUMBER_W, width: NUMBER_W }}
                 >
                   #
                 </th>
@@ -287,7 +287,6 @@ export function ClassGradesView({
                   rowSpan={2}
                   className={cn(HEAD, "z-30")}
                   style={{
-                    top: 0,
                     left: NUMBER_W,
                     minWidth: NAME_W,
                     width: NAME_W,
@@ -307,10 +306,10 @@ export function ClassGradesView({
                     />
                   </button>
                 </th>
-                <th rowSpan={2} className={cn(HEAD, "z-20")} style={{ top: 0 }}>
+                <th rowSpan={2} className={cn(HEAD, "z-20")}>
                   Student ID
                 </th>
-                <th rowSpan={2} className={cn(HEAD, "z-20")} style={{ top: 0 }}>
+                <th rowSpan={2} className={cn(HEAD, "z-20")}>
                   <button
                     type="button"
                     onClick={() => setSort("section")}
@@ -320,7 +319,7 @@ export function ClassGradesView({
                     <SortIcon active={sort === "section"} desc={false} />
                   </button>
                 </th>
-                <th rowSpan={2} className={cn(HEAD, "z-20")} style={{ top: 0 }}>
+                <th rowSpan={2} className={cn(HEAD, "z-20")}>
                   Type
                 </th>
                 {terms.map((term) => (
@@ -328,7 +327,7 @@ export function ClassGradesView({
                     key={term.termId}
                     colSpan={2}
                     className={cn(HEAD, "z-20 text-center leading-tight")}
-                    style={{ top: 0, minWidth: 130 }}
+                    style={{ minWidth: 130 }}
                     title={`${term.semesterName} ${term.termName}`.trim()}
                   >
                     {term.semesterName && (
@@ -342,7 +341,6 @@ export function ClassGradesView({
                 <th
                   rowSpan={2}
                   className={cn(HEAD, "z-20 text-center")}
-                  style={{ top: 0 }}
                 >
                   <button
                     type="button"
@@ -483,13 +481,11 @@ function SubHeadPair(): React.JSX.Element {
     <>
       <th
         className={cn(HEAD, "z-20 text-center font-medium text-muted-foreground")}
-        style={{ top: ROW1_H }}
       >
         Score
       </th>
       <th
         className={cn(HEAD, "z-20 text-center font-medium text-muted-foreground")}
-        style={{ top: ROW1_H }}
       >
         Grade
       </th>
