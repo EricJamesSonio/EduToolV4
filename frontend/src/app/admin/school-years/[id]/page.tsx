@@ -1,12 +1,12 @@
 "use client";
 
 import { use, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAsyncQuery, useMutationWithInvalidation } from "@/hooks/hook-factory.utils";
 import { queryKeys } from "@/hooks/queryKeys.factory";
 import { toast } from "sonner";
 import type { AxiosError } from "axios";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, GraduationCap, Pencil, Plus, Trash2 } from "lucide-react";
 import { schoolYearApi } from "@/api/admin/school-year.api";
 import { programApi } from "@/api/admin/program.api";
 import { useProgramDeletionCheck } from "@/hooks/admin/useProgramDeletionCheck";
@@ -14,6 +14,8 @@ import { useSchoolYearDeletionCheck } from "@/hooks/admin/useSchoolYearDeletionC
 import type { Program } from "@/types/admin/program.types";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { EditSchoolYearDialog } from "@/components/admin/school-years/EditSchoolYearDialog";
+import { GradesTab } from "@/components/admin/school-years/grades/GradesTab";
+import { useGradesDrilldown } from "@/components/admin/school-years/grades/useGradesDrilldown";
 import { ProgramCard } from "@/components/admin/program/ProgramCard";
 import { DeleteEntityDialog } from "@/components/shared/DeleteEntityDialog";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -36,9 +38,36 @@ export default function SchoolYearDetailPage({
 }): React.JSX.Element {
   const { id } = use(params);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { canGoBack, goBack } = useGradesDrilldown();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Program | null>(null);
   const [deleteYearOpen, setDeleteYearOpen] = useState(false);
+
+  const showGrades = searchParams.get("view") === "grades";
+
+  const openGrades = () => {
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.searchParams.set("view", "grades");
+    router.push(url.pathname + url.search);
+  };
+
+  const closeGrades = () => {
+    const url = new URL(window.location.href);
+    url.search = "";
+    router.push(url.pathname);
+  };
+
+  // One step back inside the grades drilldown; leaves the grades view only
+  // when already at its first screen.
+  const handleGradesBack = () => {
+    if (canGoBack) {
+      goBack();
+      return;
+    }
+    closeGrades();
+  };
 
   const { data: schoolYear, isLoading } = useAsyncQuery(
     queryKeys.admin.schoolYears.detail(id),
@@ -126,6 +155,31 @@ export default function SchoolYearDetailPage({
 
   const isEnded = schoolYear.status === "ended";
 
+  // FULL-SCREEN GRADES VIEW
+  if (showGrades) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title={`Grades - ${schoolYear.name}`}
+          breadcrumbs={[
+            { label: "Admin" },
+            { label: "School Years", href: "/admin/school-years" },
+            { label: schoolYear.name, href: `/admin/school-years/${id}` },
+            { label: "Grades" },
+          ]}
+          actions={
+            <Button size="sm" variant="outline" onClick={handleGradesBack}>
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              {canGoBack ? "Back" : "Back to school year"}
+            </Button>
+          }
+        />
+
+        <GradesTab schoolYearId={id} programs={programs} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -137,6 +191,10 @@ export default function SchoolYearDetailPage({
         ]}
         actions={
           <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={openGrades}>
+              <GraduationCap className="mr-2 h-4 w-4" />
+              Grades
+            </Button>
             <Button size="sm" onClick={() => setEditOpen(true)}>
               <Pencil className="mr-2 h-4 w-4" />
               Edit
@@ -174,14 +232,14 @@ export default function SchoolYearDetailPage({
         <div className="flex items-center gap-6 px-6 py-4">
           <span className="w-28 text-sm text-muted-foreground shrink-0 not-interactive">Start Date</span>
           <span className="text-sm">
-            {schoolYear.start_date ? new Date(schoolYear.start_date).toLocaleDateString() : "—"}
+            {schoolYear.start_date ? new Date(schoolYear.start_date).toLocaleDateString() : "-"}
           </span>
         </div>
 
         <div className="flex items-center gap-6 px-6 py-4">
           <span className="w-28 text-sm text-muted-foreground shrink-0 not-interactive">End Date</span>
           <span className="text-sm">
-            {schoolYear.end_date ? new Date(schoolYear.end_date).toLocaleDateString() : "—"}
+            {schoolYear.end_date ? new Date(schoolYear.end_date).toLocaleDateString() : "-"}
           </span>
         </div>
       </div>
