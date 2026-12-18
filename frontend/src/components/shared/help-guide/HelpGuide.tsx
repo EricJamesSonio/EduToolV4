@@ -27,7 +27,7 @@ export function HelpGuide({ slug }: HelpGuideProps) {
           <Button
             size="icon"
             aria-label="Help"
-            className="h-9 w-9 shrink-0 rounded-full sm:h-10 sm:w-10"
+            className="shrink-0 rounded-full sm:size-10"
           >
             <HelpCircle className="h-4 w-4" />
           </Button>
@@ -45,7 +45,7 @@ export function HelpGuide({ slug }: HelpGuideProps) {
           </div>
         ) : (
           <>
-            <SheetHeader className="px-6 pt-6 pb-2 border-b border-border shrink-0">
+            <SheetHeader className="px-4 pt-5 pb-2 border-b border-border shrink-0 sm:px-6 sm:pt-6">
               <SheetTitle className="text-lg font-semibold">{guide.title}</SheetTitle>
               {guide.description && (
                 <SheetDescription className="text-sm text-muted-foreground mt-1">
@@ -54,7 +54,7 @@ export function HelpGuide({ slug }: HelpGuideProps) {
               )}
             </SheetHeader>
 
-            <div className="flex-1 overflow-y-auto px-6 py-6 space-y-10">
+            <div className="flex-1 overflow-y-auto px-4 py-5 space-y-8 sm:px-6 sm:py-6 sm:space-y-10">
               {guide.steps.length === 0 ? (
                 <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
                   No steps in this guide
@@ -104,6 +104,14 @@ export function HelpGuide({ slug }: HelpGuideProps) {
                   </div>
                 ))
               )}
+            </div>
+
+            <div className="shrink-0 border-t border-border p-3 sm:hidden">
+              <SheetClose
+                render={<Button variant="outline" className="w-full" />}
+              >
+                Close
+              </SheetClose>
             </div>
           </>
         )}

@@ -103,7 +103,7 @@ export default function ProgramsPage(): React.JSX.Element {
 
   if (noSchoolYears) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <PageHeader
           title="Departments"
           actions={<HelpGuide slug="admin_programs" />}
@@ -118,7 +118,7 @@ export default function ProgramsPage(): React.JSX.Element {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <PageHeader
         title="Departments"
         actions={
@@ -136,7 +136,11 @@ export default function ProgramsPage(): React.JSX.Element {
 
       {selectedSchoolYearId && (
         <div className="flex items-center justify-end gap-2">
-          <Button onClick={() => ensureOrganization(() => setCreateOpen(true))} size="sm">
+          <Button
+            onClick={() => ensureOrganization(() => setCreateOpen(true))}
+            size="sm"
+            className="h-11 w-full sm:h-7 sm:w-auto"
+          >
             <Plus className="mr-2 h-4 w-4" />
             Add Department
           </Button>

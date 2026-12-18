@@ -38,7 +38,7 @@ export function SchoolYearSelector({
   }, [schoolYears, selectedId, onSelect]);
 
   if (isLoading) {
-    return <Skeleton className="h-10 w-full sm:w-64" />;
+    return <Skeleton className="h-11 w-full sm:h-10 sm:w-64" />;
   }
 
   if (schoolYears.length === 0) {
@@ -52,7 +52,7 @@ export function SchoolYearSelector({
   const selected = schoolYears.find((sy) => sy.id === selectedId);
 
   return (
-    <div className="flex w-full items-center gap-2">
+    <div className="flex w-full min-w-0 items-center gap-2">
       <CalendarDays className="h-5 w-5 shrink-0 text-primary" />
 
       <Select
@@ -61,7 +61,7 @@ export function SchoolYearSelector({
           if (value) onSelect(value);
         }}
       >
-        <SelectTrigger className="w-full sm:w-64 h-10 text-sm">
+        <SelectTrigger className="h-11 w-full min-w-0 text-sm sm:h-10 sm:w-64">
           <SelectValue placeholder="Select school year">
             {selected?.name ?? "Select school year"}
           </SelectValue>

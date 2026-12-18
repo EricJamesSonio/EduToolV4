@@ -34,26 +34,26 @@ export function Pagination({
   const from = total === 0 ? 0 : (page - 1) * limit + 1;
   const to = Math.min(page * limit, total);
 
-const getPageNumbers = () => {
-  let start = page - 1;
-  let end = page + 1;
+  const getPageNumbers = () => {
+    let start = page - 1;
+    let end = page + 1;
 
-  if (start < 1) {
-    end += 1 - start;
-    start = 1;
-  }
-  if (end > totalPages) {
-    start -= end - totalPages;
-    end = totalPages;
-  }
-  start = Math.max(1, start);
-  end = Math.min(totalPages, end);
+    if (start < 1) {
+      end += 1 - start;
+      start = 1;
+    }
+    if (end > totalPages) {
+      start -= end - totalPages;
+      end = totalPages;
+    }
+    start = Math.max(1, start);
+    end = Math.min(totalPages, end);
 
-  const range: number[] = [];
-  for (let i = start; i <= end; i++) range.push(i);
+    const range: number[] = [];
+    for (let i = start; i <= end; i++) range.push(i);
 
-  return range;
-};
+    return range;
+  };
 
   return (
     <div
@@ -79,7 +79,7 @@ const getPageNumbers = () => {
         )}
       </p>
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end sm:gap-4">
         {/* Page size selector */}
         {onLimitChange && (
           <div className="flex items-center gap-2">
@@ -93,7 +93,7 @@ const getPageNumbers = () => {
                 onPageChange(1);
               }}
             >
-              <SelectTrigger className="h-8 w-[70px]">
+              <SelectTrigger className="h-10 w-[76px] sm:h-8 sm:w-[70px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -112,29 +112,29 @@ const getPageNumbers = () => {
           <Button
             variant="outline"
             size="icon"
-            className="h-8 w-8"
+            aria-label="Previous page"
             onClick={() => onPageChange(page - 1)}
             disabled={page <= 1}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
 
-{getPageNumbers().map((p) => (
-  <Button
-    key={p}
-    variant={p === page ? "default" : "outline"}
-    size="icon"
-    className="h-8 w-8 text-sm"
-    onClick={() => onPageChange(p)}
-  >
-    {p}
-  </Button>
-))}
+          {getPageNumbers().map((p) => (
+            <Button
+              key={p}
+              variant={p === page ? "default" : "outline"}
+              size="icon"
+              className="text-sm"
+              onClick={() => onPageChange(p)}
+            >
+              {p}
+            </Button>
+          ))}
 
           <Button
             variant="outline"
             size="icon"
-            className="h-8 w-8"
+            aria-label="Next page"
             onClick={() => onPageChange(page + 1)}
             disabled={page >= totalPages}
           >

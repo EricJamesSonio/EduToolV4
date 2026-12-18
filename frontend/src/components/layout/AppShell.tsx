@@ -20,11 +20,11 @@ export function AppShell({ sidebar, children }: AppShellProps) {
 
       <main
         className={cn(
-          "pt-[76px] transition-all duration-200 bg-background text-foreground",
+          "pt-[var(--navbar-h)] transition-all duration-200 bg-background text-foreground",
           isMobile ? "ml-0" : collapsed ? "ml-14" : "ml-56"
         )}
       >
-        <div className="p-6">{children}</div>
+        <div className="min-w-0 p-4 sm:p-6">{children}</div>
       </main>
     </div>
   );

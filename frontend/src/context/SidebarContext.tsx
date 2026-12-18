@@ -7,6 +7,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { usePathname } from "next/navigation";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 interface SidebarContextValue {
@@ -29,6 +30,7 @@ const SidebarContext = createContext<SidebarContextValue>({
 
 export function SidebarProvider({ children }: { children: React.ReactNode }) {
   const isMobile = useMediaQuery("(max-width: 1023px)");
+  const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [isMobileOpen, setMobileOpen] = useState(false);
 
@@ -39,6 +41,21 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
       setMobileOpen(false);
     }
   }, [isMobile]);
+
+  // Close the phone drawer whenever the route changes.
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  // Lock page scroll behind the open phone drawer.
+  useEffect(() => {
+    if (!isMobile || !isMobileOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [isMobile, isMobileOpen]);
 
   const toggleMobileOpen = useCallback(() => {
     setMobileOpen((prev) => !prev);

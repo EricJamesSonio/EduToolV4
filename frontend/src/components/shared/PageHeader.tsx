@@ -1,4 +1,3 @@
-﻿// ===== File: frontend\src\components\shared\PageHeader.tsx =====
 import { cn } from "@/lib/utils";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -26,14 +25,14 @@ export function PageHeader({
   return (
     <div
       data-slot="page-header"
-className={cn(
-  "flex flex-col gap-1.5 pb-4 mb-6 border-b border-border",
-  className
-)}
+      className={cn(
+        "flex flex-col gap-1.5 pb-3 mb-4 border-b border-border sm:pb-4 sm:mb-6",
+        className
+      )}
     >
       {breadcrumbs && breadcrumbs.length > 0 && (
         <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+          <ol className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
             {breadcrumbs.map((crumb, i) => (
               <li key={i} className="flex items-center gap-1">
                 {i > 0 && (
@@ -42,7 +41,7 @@ className={cn(
                 {crumb.href ? (
                   <Link
                     href={crumb.href}
-                    className="hover:text-foreground transition-colors"
+                    className="py-1 hover:text-foreground transition-colors"
                   >
                     {crumb.label}
                   </Link>
@@ -63,11 +62,11 @@ className={cn(
         </nav>
       )}
 
-      <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-0.5">
-        <h1 className="font-marketing !font-extrabold !leading-tight !tracking-tight !m-0 text-type-page-title text-foreground not-interactive">
-          {title}
-        </h1>
+          <h1 className="font-marketing !font-extrabold !leading-tight !tracking-tight !m-0 text-type-page-title text-foreground not-interactive">
+            {title}
+          </h1>
           {description && (
             <p className="text-type-body font-medium text-accent not-interactive">
               {description}
@@ -76,7 +75,9 @@ className={cn(
         </div>
 
         {actions && (
-          <div className="flex flex-wrap shrink-0 items-center gap-2">{actions}</div>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 [&>div]:flex-wrap max-sm:[&>div]:w-full">
+            {actions}
+          </div>
         )}
       </div>
     </div>

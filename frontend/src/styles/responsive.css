@@ -3,6 +3,36 @@
    Overall responsiveness for all devices
 ───────────────────────────────────────── */
 
+/* Navbar height token: compact on phones, original 76px from sm up.
+   Used by PortalNavbar, AppShell and SidebarShell so they always agree. */
+:root {
+  --navbar-h: 3.75rem;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --navbar-h: 4.75rem;
+  }
+}
+
+/* ── Touch behaviour (all touch-sized screens) ── */
+button,
+a,
+[role="button"],
+[role="tab"] {
+  touch-action: manipulation;
+}
+
+/* Never let a stray wide child create sideways page scroll on phones/tablets.
+   `clip` (unlike `hidden`) does not create a scroll container, so sticky
+   headers keep working. */
+@media (max-width: 1023px) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
 /* ── Mobile-first responsive adjustments ── */
 
 /* Tablet (768px and up) */
@@ -60,11 +90,6 @@
 /* Small mobile (up to 640px) */
 @media (max-width: 640px) {
 
-  /* Reduce font sizes for small screens */
-  html {
-    font-size: 14px;
-  }
-
   /* Heading defaults for raw <h1>/<h2>/<h3> on mobile.
      Kept inside @layer base so explicit text-* utilities on those
      elements (PageHeader titles, card titles, etc.) take precedence. */
@@ -114,11 +139,11 @@
     display: none;
   }
 
-  /* Adjust input sizes for mobile */
+  /* 16px inputs: anything smaller makes iOS Safari zoom the page on focus */
   input,
   textarea,
   select {
-    font-size: 0.875rem;
+    font-size: 1rem;
   }
 
   /* Smaller sidebar on mobile if applicable */
@@ -130,21 +155,16 @@
 /* ── Touch device optimizations ── */
 @media (hover: none) and (pointer: coarse) {
 
-  /* Larger touch targets for touch devices */
-  button,
-  a,
-  input,
-  select,
-  textarea {
-    min-height: 44px;
-  }
-
-  /* Remove hover effects on touch devices */
+  /* Hover lifts stick after a tap on touch screens; turn them off */
   .button-enhanced:hover {
     transform: none;
   }
 
   .card-enhanced:hover {
+    transform: none;
+  }
+
+  [data-slot="card"]:hover {
     transform: none;
   }
 }

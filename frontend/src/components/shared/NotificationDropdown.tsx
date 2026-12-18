@@ -59,7 +59,7 @@ export function NotificationDropdown(): React.JSX.Element {
     <Popover open={open} onOpenChange={(o) => setOpen(o)}>
       <PopoverTrigger
         render={
-          <Button variant="ghost" size="icon" className="relative h-9 w-9" />
+          <Button variant="ghost" size="icon" className="relative size-10 sm:size-9" />
         }
       >
         <Bell className="h-5 w-5" />
@@ -74,7 +74,7 @@ export function NotificationDropdown(): React.JSX.Element {
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-96 gap-0 overflow-hidden p-0"
+        className="w-[min(24rem,calc(100vw-1.5rem))] gap-0 overflow-hidden p-0"
       >
         {/* Header (pinned) */}
         <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
@@ -90,7 +90,7 @@ export function NotificationDropdown(): React.JSX.Element {
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-xs"
+              className="px-2 text-xs"
               onClick={() => markAllRead.mutate()}
               disabled={markAllRead.isPending}
             >

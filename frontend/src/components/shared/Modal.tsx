@@ -47,7 +47,7 @@ export function Modal({
       <DialogContent
         className={cn(
           SIZE_MAP[size],
-          "max-h-[90vh] overflow-y-auto",
+          "max-h-[90dvh] overflow-y-auto",
           className,
         )}
       >
@@ -86,7 +86,7 @@ export function ModalFooter({
   return (
     <div
       className={cn(
-        "-mx-4 -mb-4 mt-2 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+        "-mx-4 -mb-4 mt-2 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 max-sm:*:w-full sm:flex-row sm:justify-end",
         className,
       )}
       {...props}

@@ -33,9 +33,9 @@ export function ProgramCard({ program, onDelete }: ProgramCardProps): React.JSX.
         <div className={cn(listItemIconClass, color, "mt-0.5")}>
           <GraduationCap className="h-4.5 w-4.5" />
         </div>
-        <div className="min-w-0 space-y-1">
-          <h3 className={cn(listItemTitleClass, "not-interactive")}>{program.name}</h3>
-          <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <h3 className={cn(listItemTitleClass, "not-interactive break-words")}>{program.name}</h3>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Badge
               variant="outline"
               className={cn("text-xs border px-2 py-0.5", color)}
@@ -56,16 +56,17 @@ export function ProgramCard({ program, onDelete }: ProgramCardProps): React.JSX.
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <ListItemCardAction
           icon={Eye}
           label="View"
+          className="flex-1 sm:flex-none"
           onClick={() => router.push(`/admin/programs/${program.id}`)}
         />
         <ListItemCardAction
           icon={Trash2}
           label="Delete"
-          className="text-destructive border-destructive/20 hover:bg-destructive/10"
+          className="flex-1 border-destructive/20 text-destructive hover:bg-destructive/10 sm:flex-none"
           onClick={() => onDelete(program)}
         />
       </div>
