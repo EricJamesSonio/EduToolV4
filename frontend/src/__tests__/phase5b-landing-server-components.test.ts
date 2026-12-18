@@ -97,6 +97,6 @@ describe('Phase 5B: Landing Page Server/Client Component Boundaries', () => {
     const filePath = 'src/components/landing/LandingRedirect.tsx';
     const content = readFileContents(filePath);
     // Should have auth redirect logic for /auth/refresh
-    expect(content).toContain('auth/refresh') || expect(content).toContain('/auth/refresh');
+    expect(content).toContain('auth/refresh');
   });
 });

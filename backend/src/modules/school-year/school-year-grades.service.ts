@@ -319,8 +319,12 @@ export class SchoolYearGradesService {
         : Promise.resolve([]),
     ]);
 
-    const classById = new Map(classes.map((c) => [c.id, c]));
-    const termById = new Map(terms.map((t) => [t.id, t]));
+    const classById = new Map<string, (typeof classes)[number]>(
+      classes.map((c) => [c.id, c] as const),
+    );
+    const termById = new Map<string, (typeof terms)[number]>(
+      terms.map((t) => [t.id, t] as const),
+    );
     const termOrder = (termId: string): number => {
       const t = termById.get(termId);
       if (!t) return Number.MAX_SAFE_INTEGER;
