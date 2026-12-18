@@ -122,18 +122,27 @@ export function StudentGradesPanel({ studentId }: Props): React.JSX.Element {
   }, [gradesData, selectedPlacement]);
 
   const groups = useMemo(() => {
+    const semesterById = new Map(
+      (gradesData?.semesters ?? []).map((s) => [s.id, s]),
+    );
     const map = new Map<string, SemesterGroup>();
     for (const c of visibleClasses) {
       let group = map.get(c.semesterId);
       if (!group) {
+        const semester = semesterById.get(c.semesterId);
         group = {
           id: c.semesterId,
-          name: c.semesterName ?? "Semester",
+          name: c.semesterName ?? semester?.name ?? "Semester",
           start: c.semesterStartDate
             ? new Date(c.semesterStartDate).getTime()
             : Number.MAX_SAFE_INTEGER,
           classes: [],
-          terms: [],
+          // Every term of the semester, graded or not.
+          terms: (semester?.terms ?? []).map((t) => ({
+            id: t.termId,
+            name: t.termName,
+            order: t.order,
+          })),
         };
         map.set(c.semesterId, group);
       }
@@ -151,7 +160,7 @@ export function StudentGradesPanel({ studentId }: Props): React.JSX.Element {
     return list.sort(
       (a, b) => a.start - b.start || a.name.localeCompare(b.name),
     );
-  }, [visibleClasses]);
+  }, [visibleClasses, gradesData]);
 
   const overallAverage = useMemo(() => {
     const averages = visibleClasses

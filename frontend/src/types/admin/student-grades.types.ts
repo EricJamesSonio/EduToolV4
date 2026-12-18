@@ -21,8 +21,22 @@ export interface StudentGradeClass {
   terms: StudentGradeTerm[];
 }
 
+export interface StudentGradeSemesterTerm {
+  termId: string;
+  termName: string;
+  order: number;
+}
+
+export interface StudentGradeSemester {
+  id: string;
+  name: string;
+  startDate: string | null;
+  terms: StudentGradeSemesterTerm[];
+}
+
 export interface StudentYearGradesResponse {
   schoolYearId: string;
   overallAverage: number | null;
+  semesters: StudentGradeSemester[];
   classes: StudentGradeClass[];
 }
