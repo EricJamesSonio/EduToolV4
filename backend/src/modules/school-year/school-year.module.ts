@@ -4,6 +4,8 @@ import { SchoolYearController } from './school-year.controller';
 import { SchoolYearService } from './school-year.service';
 import { SchoolYearRepository } from './school-year.repository';
 import { SchoolYearReadinessService } from './school-year-readiness.service';
+import { SchoolYearGradesService } from './school-year-grades.service';
+import { SchoolYearGradeClassesService } from './school-year-grade-classes.service';
 import { LevelModule } from '@/modules/level/level.module';
 import { SubjectModule } from '@/modules/subject/subject.module';
 import { GradingScaleModule } from '../grading-scale/grading-scale.module';
@@ -32,6 +34,8 @@ import { ProgramModule } from '@/modules/program/program.module';
     SchoolYearService,
     SchoolYearRepository,
     SchoolYearReadinessService,
+    SchoolYearGradesService,
+    SchoolYearGradeClassesService,
   ],
   exports: [SchoolYearService, SchoolYearReadinessService],
 })

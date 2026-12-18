@@ -7,16 +7,23 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   UseGuards,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
 import { SchoolYearService } from './school-year.service';
 import { SchoolYearReadinessService } from './school-year-readiness.service';
+import { SchoolYearGradesService } from './school-year-grades.service';
+import { SchoolYearGradeClassesService } from './school-year-grade-classes.service';
 import {
   CreateSchoolYearDto,
   UpdateSchoolYearDto,
 } from './dto/school-year.dto';
+import {
+  SchoolYearGradeClassesQueryDto,
+  SchoolYearGradesQueryDto,
+} from './dto/school-year-grades.dto';
 import { AuthGuard } from '@/commons/guards/auth.guard';
 import { RolesGuard } from '@/commons/guards/role.guard';
 import { Roles } from '@/commons/decorators/roles.decorator';
@@ -29,6 +36,8 @@ export class SchoolYearController {
   constructor(
     private readonly schoolYearService: SchoolYearService,
     private readonly readinessService: SchoolYearReadinessService,
+    private readonly gradesService: SchoolYearGradesService,
+    private readonly gradeClassesService: SchoolYearGradeClassesService,
   ) {}
 
   /**
@@ -72,6 +81,49 @@ export class SchoolYearController {
     @Param('id') id: string,
   ) {
     return this.readinessService.detail(orgId, id);
+  }
+
+  /**
+   * GET /school-years/:id/grades  @Roles(ADMIN)
+   * Students of one department / course / strand / level with their grades.
+   * Supports search, section, regular/irregular filters, sorting, pagination.
+   */
+  @Get(':id/grades')
+  @Roles('admin')
+  async getGrades(
+    @CurrentUser('org_id') orgId: string,
+    @Param('id') id: string,
+    @Query() query: SchoolYearGradesQueryDto,
+  ) {
+    return this.gradesService.getRoster(orgId, id, query);
+  }
+
+  /**
+   * GET /school-years/:id/grades/classes?levelId=  @Roles(ADMIN)
+   * Classes that belong to one level of the school year.
+   */
+  @Get(':id/grades/classes')
+  @Roles('admin')
+  async getGradeClasses(
+    @CurrentUser('org_id') orgId: string,
+    @Param('id') id: string,
+    @Query() query: SchoolYearGradeClassesQueryDto,
+  ) {
+    return this.gradeClassesService.listClasses(orgId, id, query);
+  }
+
+  /**
+   * GET /school-years/:id/grades/classes/:classId  @Roles(ADMIN)
+   * Per-student grades of one class across every term.
+   */
+  @Get(':id/grades/classes/:classId')
+  @Roles('admin')
+  async getClassGrades(
+    @CurrentUser('org_id') orgId: string,
+    @Param('id') id: string,
+    @Param('classId') classId: string,
+  ) {
+    return this.gradeClassesService.getClassGrades(orgId, id, classId);
   }
 
   /**
