@@ -211,8 +211,16 @@ export class GradeCoreService {
   /**
    * Merge hybrid scores: for hybrid grading, use system + manual section scores.
    * Otherwise use manual_score ?? score.
+   *
+   * An educator-entered custom score (status 'custom' with a manual_score) is
+   * an explicit override of the whole assessment, so it wins over the hybrid
+   * section scores. Without this, a custom score on a hybrid assessment was
+   * silently ignored by the grade computation.
    */
   mergeHybridScores(submission: any): number {
+    if (submission.status === 'custom' && submission.manual_score != null) {
+      return submission.manual_score;
+    }
     if (
       submission.assessment?.grading_mode === 'hybrid' ||
       submission.manual_section_score != null

@@ -417,18 +417,20 @@ export class AssessmentEducatorService {
       dto,
     );
     if (assessment.term_id) {
-      this.gradeService
-        .computeGrades(
+      // Awaited on purpose: the grades page refetches as soon as this request
+      // returns, so the student's term grade must already be up to date.
+      try {
+        await this.gradeService.recomputeStudentGrade(
           assessment.class_id,
           assessment.term_id,
+          updated.student_id,
           orgId,
-          educatorId,
-        )
-        .catch((err: Error) =>
-          this.logger.error(
-            `[Grade] Recompute failed after status change: ${err.message}`,
-          ),
         );
+      } catch (err) {
+        this.logger.error(
+          `[Grade] Recompute failed after status change: ${(err as Error).message}`,
+        );
+      }
     }
     return updated;
   }
@@ -706,13 +708,13 @@ export class AssessmentEducatorService {
       })),
     );
 
-this.generation.clearPreview(previewId);
-this.logger.log(
-  `[Assessment] ${generated.length} questions confirmed for ${assessment.id}`,
-);
+    this.generation.clearPreview(previewId);
+    this.logger.log(
+      `[Assessment] ${generated.length} questions confirmed for ${assessment.id}`,
+    );
 
-const questions = await this.core.getQuestions(assessment.id);
-return { ...assessment, questions };
+    const questions = await this.core.getQuestions(assessment.id);
+    return { ...assessment, questions };
   }
 
   async cancelPreview(previewId: string) {

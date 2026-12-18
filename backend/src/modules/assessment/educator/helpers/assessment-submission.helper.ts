@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { AssessmentRepository } from '../../core/assessment-core.repository';
 import { DatabaseService } from '@/core/database/database.provider';
@@ -109,6 +110,16 @@ export class AssessmentSubmissionHelper {
     orgId: string,
     dto: UpdateSubmissionStatusDto,
   ) {
+    const lock = await this.db.gradeLock.findUnique({
+      where: { class_id: assessment.class_id },
+      select: { is_locked: true },
+    });
+    if (lock?.is_locked) {
+      throw new ForbiddenException(
+        'Grades are locked. Unlock grades before making changes.',
+      );
+    }
+
     let submission = await this.repo.findSubmissionById(submissionId);
 
     if (!submission || submission.assessment_id !== assessment.id) {
@@ -145,21 +156,41 @@ export class AssessmentSubmissionHelper {
       );
     }
 
-    const updateData: any = {
-      status: dto.status,
-      manualScore: dto.manualScore,
-    };
     if (dto.status === 'exempted') {
-      updateData.isExempted = true;
-      updateData.score = 0;
-    }
-    if (dto.status === 'missed') {
-      updateData.status = 'custom';
-      updateData.isMissed = true;
-      updateData.score = 0;
+      return this.db.submission.update({
+        where: { id: submission.id },
+        data: {
+          status: 'exempted',
+          is_exempted: true,
+          is_missed: false,
+          score: 0,
+          manual_score: null,
+        },
+      });
     }
 
-    return this.repo.updateSubmissionStatus(submission.id, updateData);
+    if (dto.status === 'missed') {
+      return this.db.submission.update({
+        where: { id: submission.id },
+        data: {
+          status: 'custom',
+          is_missed: true,
+          is_exempted: false,
+          score: 0,
+          manual_score: null,
+        },
+      });
+    }
+
+    return this.db.submission.update({
+      where: { id: submission.id },
+      data: {
+        status: 'custom',
+        is_missed: false,
+        is_exempted: false,
+        manual_score: dto.manualScore,
+      },
+    });
   }
 
   async gradeEssay(assessment: any, submissionId: string, dto: GradeEssayDto) {
