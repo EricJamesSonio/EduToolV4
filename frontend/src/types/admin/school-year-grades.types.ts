@@ -7,6 +7,8 @@ export type GradeSort =
   | "grade_low"
   | "section";
 
+export type ClassMark = "passed" | "failed" | "not_applicable" | "irregular";
+
 export interface GradeTermEntry {
   termId: string;
   termName: string;
@@ -109,6 +111,8 @@ export interface ClassGradeStudent {
   sectionId: string | null;
   sectionName: string | null;
   isRegular: boolean;
+  tookClass: boolean;
+  mark: ClassMark | null;
   grades: Record<string, ClassGradeCell>;
   average: number | null;
 }
@@ -122,6 +126,7 @@ export interface ClassGradesResponse {
     educatorName: string | null;
     semesterName: string | null;
   };
+  isFinalized: boolean;
   terms: ClassGradeTerm[];
   students: ClassGradeStudent[];
   termAverages: Record<string, number | null>;

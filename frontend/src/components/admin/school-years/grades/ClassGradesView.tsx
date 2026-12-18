@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import type {
   ClassGradeStudent,
+  ClassMark,
   GradeSort,
   GradeStudentType,
 } from "@/types/admin/school-year-grades.types";
@@ -38,6 +39,32 @@ const TYPE_LABELS: Record<GradeStudentType, string> = {
   all: "All students",
   regular: "Regular",
   irregular: "Irregular",
+};
+
+const MARK_META: Record<
+  ClassMark,
+  { label: string; className: string; title: string }
+> = {
+  passed: {
+    label: "Passed",
+    className: "text-emerald-600",
+    title: "Took this class and passed",
+  },
+  failed: {
+    label: "Failed",
+    className: "text-destructive",
+    title: "Took this class and failed",
+  },
+  not_applicable: {
+    label: "N/A",
+    className: "text-muted-foreground",
+    title: "Did not take this subject",
+  },
+  irregular: {
+    label: "Irregular",
+    className: "text-amber-600",
+    title: "Irregular student - cannot take this subject",
+  },
 };
 
 function SortIcon({
@@ -71,6 +98,10 @@ export function ClassGradesView({
   const [sort, setSort] = useState<GradeSort>("name_asc");
 
   const students = useMemo(() => data?.students ?? [], [data]);
+  const enrolledCount = useMemo(
+    () => students.filter((s) => s.tookClass).length,
+    [students],
+  );
 
   const sections = useMemo(() => {
     const seen = new Map<string, string>();
@@ -166,7 +197,7 @@ export function ClassGradesView({
     );
   }
 
-  const { classInfo, terms, termAverages, overallAverage } = data;
+  const { classInfo, terms, termAverages, overallAverage, isFinalized } = data;
 
   return (
     <div className="rounded-lg border bg-card overflow-hidden">
@@ -191,9 +222,14 @@ export function ClassGradesView({
               .filter(Boolean)
               .join(" | ") || "No details"}
           </p>
+          {!isFinalized && (
+            <p className="text-xs text-muted-foreground not-interactive">
+              Results appear once all grades are finalized.
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground not-interactive">
-          <span>Students: {students.length}</span>
+          <span>Students: {enrolledCount}</span>
           <span>
             Class avg: {overallAverage !== null ? `${overallAverage}%` : "-"}
           </span>
@@ -356,6 +392,9 @@ export function ClassGradesView({
                     />
                   </button>
                 </th>
+                <th rowSpan={2} className={cn(HEAD, "z-20 text-center")}>
+                  Result
+                </th>
               </tr>
               <tr>
                 {terms.map((term) => (
@@ -431,6 +470,7 @@ export function ClassGradesView({
                   >
                     {student.average !== null ? student.average : "-"}
                   </td>
+                  <ResultCell mark={student.mark} />
                 </tr>
               ))}
             </tbody>
@@ -467,6 +507,7 @@ export function ClassGradesView({
                 >
                   {overallAverage !== null ? overallAverage : "-"}
                 </td>
+                <td className={cn(CELL, "bg-muted/40")} />
               </tr>
             </tfoot>
           </table>
@@ -518,5 +559,22 @@ function TermCells({ score, grade, locked }: TermCellsProps): React.JSX.Element 
         </span>
       </td>
     </>
+  );
+}
+
+function ResultCell({ mark }: { mark: ClassMark | null }): React.JSX.Element {
+  if (!mark) {
+    return (
+      <td className={cn(CELL, "text-center text-muted-foreground")}>-</td>
+    );
+  }
+  const meta = MARK_META[mark];
+  return (
+    <td
+      title={meta.title}
+      className={cn(CELL, "text-center font-semibold", meta.className)}
+    >
+      {meta.label}
+    </td>
   );
 }
