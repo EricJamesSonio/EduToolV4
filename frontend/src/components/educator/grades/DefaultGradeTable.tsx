@@ -17,14 +17,12 @@ export function DefaultGradeTableInner({
   onManualCommit,
   saving,
   isLocked,
-  onRefresh,
 }: {
   classId: string;
   termData: TermGrades;
   onManualCommit: (studentId: string, category: string, value: number) => void;
   saving: Set<string>;
   isLocked: boolean;
-  onRefresh: () => void;
 }) {
   const { students } = termData;
   const overrideMutation = useAssessmentStatusOverride(classId, termData.termId);
@@ -117,6 +115,7 @@ export function DefaultGradeTableInner({
         sticky: true,
         render: (student) => {
           const isSaving = saving.has(student.studentId);
+          const isStudentLocked = isLocked || (student.grade?.is_locked ?? false);
           return (
             <div className="flex items-center gap-1">
               <div className="w-5 h-5 rounded-full bg-[#BFDBFE] border border-[#93C5FD] flex items-center justify-center text-[9px] font-bold text-[#0B1E3A] shrink-0">
@@ -127,7 +126,7 @@ export function DefaultGradeTableInner({
                 <p className="text-[9px] text-muted-foreground font-mono leading-none">{student.studentCode}</p>
               </div>
               {isSaving && <Loader2 className="h-2.5 w-2.5 animate-spin text-muted-foreground shrink-0" />}
-              {isLocked && <Lock className="h-2.5 w-2.5 text-muted-foreground shrink-0" />}
+              {isStudentLocked && <Lock className="h-2.5 w-2.5 text-muted-foreground shrink-0" />}
             </div>
           );
         },
@@ -150,8 +149,7 @@ export function DefaultGradeTableInner({
               isExempted={score?.isExempted}
               status={score?.status ?? 'not_started'}
               totalItems={score?.totalItems ?? 0}
-              onStatusChange={onRefresh}
-              isLocked={isLocked}
+              isLocked={isLocked || (student.grade?.is_locked ?? false)}
               compact
               included={score?.included ?? true}
               inclusionReason={score?.inclusionReason}
@@ -183,7 +181,7 @@ export function DefaultGradeTableInner({
             maxScore={cat.maxScore}
             studentId={student.studentId}
             category={cat.name}
-            isLocked={isLocked}
+            isLocked={isLocked || (student.grade?.is_locked ?? false)}
             onCommit={onManualCommit}
             compact
           />
@@ -219,7 +217,6 @@ export function DefaultGradeTableInner({
       saving,
       isLocked,
       onManualCommit,
-      onRefresh,
       overrideMutation,
     ]
   );

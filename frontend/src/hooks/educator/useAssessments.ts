@@ -211,10 +211,18 @@ export const useUpdateSubmissionStatus = (
       if (context?.previousSubmissions) {
         qc.setQueryData(queryKeys.educator.assessments.submissions(assessmentId), context.previousSubmissions);
       }
-      toast.error("Failed to update submission status");
+      const message = (
+        err as { response?: { data?: { message?: string | string[] } } }
+      )?.response?.data?.message;
+      toast.error(
+        Array.isArray(message)
+          ? message.join(", ")
+          : message ?? "Failed to update submission status",
+      );
     },
     onSettled: (data, error, variables) => {
       qc.invalidateQueries({ queryKey: queryKeys.educator.assessments.submissions(assessmentId) });
+      qc.invalidateQueries({ queryKey: queryKeys.educator.grades.all });
     },
     onSuccess: (_, variables) => {
       toast.success(`Submission status updated to ${variables.status}`);

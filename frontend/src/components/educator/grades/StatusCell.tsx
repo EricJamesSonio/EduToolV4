@@ -32,7 +32,6 @@ export function StatusCell({
   isExempted,
   status,
   totalItems,
-  onStatusChange,
   isLocked,
   compact,
   included,
@@ -48,7 +47,6 @@ export function StatusCell({
   isExempted?: boolean;
   status: string;
   totalItems: number;
-  onStatusChange: () => void;
   isLocked?: boolean;
   compact?: boolean;
   included?: boolean;
@@ -124,9 +122,15 @@ export function StatusCell({
   ) => {
     try {
       await statusMutation.mutateAsync({ submissionId: effectiveId, ...body });
-      onStatusChange();
-    } catch {
-      toast.error("Failed to update status.");
+    } catch (err) {
+      const message = (
+        err as { response?: { data?: { message?: string | string[] } } }
+      )?.response?.data?.message;
+      toast.error(
+        Array.isArray(message)
+          ? message.join(", ")
+          : message ?? "Failed to update status.",
+      );
     } finally {
       setOpen(false);
     }

@@ -38,7 +38,7 @@ import {
 export default function GradesPage() {
   const { classId } = useParams<{ classId: string }>();
 
-  const { data: allTerms, isLoading, refetch: refetchClassGrades } = useClassGrades(classId);
+  const { data: allTerms, isLoading } = useClassGrades(classId);
 
   const [activeTermId, setActiveTermId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("default");
@@ -385,9 +385,6 @@ export default function GradesPage() {
               onManualCommit={handleManualCommit}
               saving={saving}
               isLocked={isClassLocked}
-              onRefresh={() => {
-                void refetchClassGrades();
-              }}
             />
           ) : (
             <CleanGradeTable

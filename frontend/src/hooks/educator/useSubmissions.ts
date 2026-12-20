@@ -27,7 +27,12 @@ export const useUpdateSubmissionStatus = (classId: string, assessmentId: string)
   >(
     ({ submissionId, status, manualScore }) =>
       submissionApi.updateStatus(classId, assessmentId, submissionId, status, manualScore),
-    { invalidateKeys: [queryKeys.educator.submissions.listByClass(classId, assessmentId)] },
+    {
+      invalidateKeys: [
+        queryKeys.educator.submissions.listByClass(classId, assessmentId),
+        queryKeys.educator.grades.all,
+      ],
+    },
   );
 };
 

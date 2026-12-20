@@ -59,18 +59,21 @@ function CleanGradeTableInner({
         label: "Student",
         width: 200,
         sticky: true,
-        render: (student) => (
-          <div className="flex items-center gap-1">
-            <div className="w-5 h-5 rounded-full bg-[#BFDBFE] border border-[#93C5FD] flex items-center justify-center text-[9px] font-bold text-[#0B1E3A] shrink-0">
-              {student.studentName.charAt(0).toUpperCase()}
+        render: (student) => {
+          const isStudentLocked = isLocked || (student.grade?.is_locked ?? false);
+          return (
+            <div className="flex items-center gap-1">
+              <div className="w-5 h-5 rounded-full bg-[#BFDBFE] border border-[#93C5FD] flex items-center justify-center text-[9px] font-bold text-[#0B1E3A] shrink-0">
+                {student.studentName.charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0 leading-tight">
+                <p className="font-medium truncate text-[11px]">{student.studentName}</p>
+                <p className="text-[9px] text-muted-foreground font-mono leading-none">{student.studentCode}</p>
+              </div>
+              {isStudentLocked && <Lock className="h-2.5 w-2.5 text-muted-foreground shrink-0" />}
             </div>
-            <div className="min-w-0 leading-tight">
-              <p className="font-medium truncate text-[11px]">{student.studentName}</p>
-              <p className="text-[9px] text-muted-foreground font-mono leading-none">{student.studentCode}</p>
-            </div>
-            {isLocked && <Lock className="h-2.5 w-2.5 text-muted-foreground shrink-0" />}
-          </div>
-        ),
+          );
+        },
       },
     ...allCategories.map((cat) => ({
       key: cat,
@@ -96,7 +99,7 @@ function CleanGradeTableInner({
               maxScore={bd?.maxScore ?? null}
               studentId={student.studentId}
               category={cat}
-              isLocked={isLocked}
+              isLocked={isLocked || (student.grade?.is_locked ?? false)}
               onCommit={onManualCommit}
               compact
             />
