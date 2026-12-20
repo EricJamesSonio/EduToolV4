@@ -409,7 +409,11 @@ export class AssessmentEducatorService {
       assessmentId,
       orgId,
     );
-    await this.assertEducatorOwnsClass(assessment.class_id, orgId, educatorId);
+    const cls = await this.assertEducatorOwnsClass(
+      assessment.class_id,
+      orgId,
+      educatorId,
+    );
     const updated = await this.submission.updateSubmissionStatus(
       assessment,
       submissionId,
@@ -425,6 +429,12 @@ export class AssessmentEducatorService {
           assessment.term_id,
           updated.student_id,
           orgId,
+          cls?.subject_id && cls?.school_year_id
+            ? {
+                subject_id: cls.subject_id,
+                school_year_id: cls.school_year_id,
+              }
+            : undefined,
         );
       } catch (err) {
         this.logger.error(

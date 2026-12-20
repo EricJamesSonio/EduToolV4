@@ -271,10 +271,16 @@ export class GradeRepository {
 
   // ───────── SUBMISSIONS (for computation) ─────────
 
-  async findSubmissionsForTerm(classId: string, termId: string, orgId: string) {
+  async findSubmissionsForTerm(
+    classId: string,
+    termId: string,
+    orgId: string,
+    studentId?: string,
+  ) {
     return this.db.submission.findMany({
       where: {
         org_id: orgId,
+        ...(studentId ? { student_id: studentId } : {}),
         assessment: {
           class_id: classId,
           term_id: termId,
@@ -352,19 +358,30 @@ export class GradeRepository {
   async findEnrollmentDatesByClass(
     classId: string,
     orgId: string,
+    studentId?: string,
   ): Promise<{ student_id: string; created_at: Date }[]> {
     return this.db.enrollment.findMany({
-      where: { class_id: classId, org_id: orgId, status: 'active' },
+      where: {
+        class_id: classId,
+        org_id: orgId,
+        status: 'active',
+        ...(studentId ? { student_id: studentId } : {}),
+      },
       select: { student_id: true, created_at: true },
     });
   }
 
   // Educator inclusion/exclusion overrides for every assessment in a class.
   // Always org-scoped per the Phase 1 constraint.
-  async findGradingOverridesByClass(classId: string, orgId: string) {
+  async findGradingOverridesByClass(
+    classId: string,
+    orgId: string,
+    studentId?: string,
+  ) {
     return this.db.assessmentGradingOverride.findMany({
       where: {
         org_id: orgId,
+        ...(studentId ? { student_id: studentId } : {}),
         assessment: { class_id: classId },
       },
     });

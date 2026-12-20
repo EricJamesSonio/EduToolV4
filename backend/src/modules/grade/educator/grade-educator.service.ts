@@ -604,16 +604,16 @@ export class GradeEducatorService {
     termId: string,
     studentId: string,
     orgId: string,
+    classContext?: { subject_id: string; school_year_id: string },
   ) {
-    const cls = await this.repo.findClassWithSubject(classId, orgId);
+    const [cls, existing] = await Promise.all([
+      classContext
+        ? Promise.resolve(classContext)
+        : this.repo.findClassWithSubject(classId, orgId),
+      this.repo.findByStudent(studentId, classId, termId, orgId),
+    ]);
     if (!cls) return;
 
-    const existing = await this.repo.findByStudent(
-      studentId,
-      classId,
-      termId,
-      orgId,
-    );
     if (existing?.is_locked) {
       await this.auditLog.logActivityEvent({
         orgId,
@@ -638,21 +638,20 @@ export class GradeEducatorService {
       manualScores,
       enrollmentDates,
       overrides,
+      gradingScale,
     ] = await Promise.all([
       this.repo.findGradingSchemeForClass(classId, orgId),
-      this.repo.findSubmissionsForTerm(classId, termId, orgId),
+      this.repo.findSubmissionsForTerm(classId, termId, orgId, studentId),
       this.repo.findAssessmentsForTerm(classId, termId, orgId),
       this.repo.findManualScores(classId, termId, orgId, studentId),
-      this.repo.findEnrollmentDatesByClass(classId, orgId),
-      this.repo.findGradingOverridesByClass(classId, orgId),
+      this.repo.findEnrollmentDatesByClass(classId, orgId, studentId),
+      this.repo.findGradingOverridesByClass(classId, orgId, studentId),
+      this.resolveGradingScale(cls, orgId),
     ]);
 
-    if (!scheme) return;
+    if (!scheme || !gradingScale) return;
 
     const categories = componentsToCategories(scheme.components);
-
-    const gradingScale = await this.resolveGradingScale(cls, orgId);
-    if (!gradingScale) return;
     const ranges = gradingScale.ranges as unknown as GradeRange[];
 
     const studentSubmissions = submissions.filter(

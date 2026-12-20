@@ -110,44 +110,91 @@ export class AssessmentSubmissionHelper {
     orgId: string,
     dto: UpdateSubmissionStatusDto,
   ) {
-    const lock = await this.db.gradeLock.findUnique({
-      where: { class_id: assessment.class_id },
-      select: { is_locked: true },
-    });
+    const [lock, existingSubmission] = await Promise.all([
+      this.db.gradeLock.findUnique({
+        where: { class_id: assessment.class_id },
+        select: { is_locked: true },
+      }),
+      this.repo.findSubmissionById(submissionId),
+    ]);
     if (lock?.is_locked) {
       throw new ForbiddenException(
         'Grades are locked. Unlock grades before making changes.',
       );
     }
 
-    let submission = await this.repo.findSubmissionById(submissionId);
-
-    if (!submission || submission.assessment_id !== assessment.id) {
-      const prefix = 'not_started_';
-      const studentId = submissionId.startsWith(prefix)
-        ? submissionId.slice(prefix.length)
+    let submission =
+      existingSubmission &&
+      existingSubmission.assessment_id === assessment.id &&
+      existingSubmission.org_id === orgId
+        ? existingSubmission
         : null;
-      if (!studentId) throw new NotFoundException('Submission not found.');
+    const notStartedPrefix = 'not_started_';
+    const notStartedStudentId =
+      !submission && submissionId.startsWith(notStartedPrefix)
+        ? submissionId.slice(notStartedPrefix.length)
+        : null;
+    const studentId = submission?.student_id ?? notStartedStudentId;
+    if (!studentId) throw new NotFoundException('Submission not found.');
 
-      const enrollment = await this.db.enrollment.findFirst({
-        where: {
-          class_id: assessment.class_id,
-          org_id: orgId,
-          student_id: studentId,
-          status: { not: 'removed' },
-        },
-      });
-      if (!enrollment)
+    const gradeLockPromise = assessment.term_id
+      ? this.db.grade.findUnique({
+          where: {
+            org_id_student_id_class_id_term_id: {
+              org_id: orgId,
+              student_id: studentId,
+              class_id: assessment.class_id,
+              term_id: assessment.term_id,
+            },
+          },
+          select: { is_locked: true },
+        })
+      : Promise.resolve(null);
+
+    if (!submission) {
+      const [grade, enrollment] = await Promise.all([
+        gradeLockPromise,
+        this.db.enrollment.findFirst({
+          where: {
+            class_id: assessment.class_id,
+            org_id: orgId,
+            student_id: studentId,
+            status: { not: 'removed' },
+          },
+          select: { student_id: true },
+        }),
+      ]);
+      if (grade?.is_locked) {
+        throw new ForbiddenException(
+          'This student\u2019s grade is locked. Unlock grades before making changes.',
+        );
+      }
+      if (!enrollment) {
         throw new NotFoundException('Student not enrolled in this class.');
+      }
 
-      submission = await this.db.submission.create({
-        data: {
+      submission = await this.db.submission.upsert({
+        where: {
+          assessment_id_student_id: {
+            assessment_id: assessment.id,
+            student_id: studentId,
+          },
+        },
+        update: {},
+        create: {
           org_id: orgId,
           assessment_id: assessment.id,
           student_id: studentId,
           status: 'draft',
         },
       });
+    } else {
+      const grade = await gradeLockPromise;
+      if (grade?.is_locked) {
+        throw new ForbiddenException(
+          'This student\u2019s grade is locked. Unlock grades before making changes.',
+        );
+      }
     }
 
     if (dto.status === 'custom' && dto.manualScore === undefined) {
