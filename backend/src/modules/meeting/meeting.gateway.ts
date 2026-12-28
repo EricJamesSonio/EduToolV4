@@ -24,6 +24,10 @@ import {
   type SocketRateLimitOptions,
 } from '@/commons/utils/socket-rate-limiter.util';
 import {
+  isAllowedOrigin,
+  websocketCorsOptions,
+} from '@/commons/utils/cors.util';
+import {
   isSignalingPayloadTooLarge,
   MeetingChatSendDto,
   MeetingPresentationStartDto,
@@ -142,7 +146,7 @@ class RoomState {
 @SkipThrottle({ default: true })
 @WebSocketGateway({
   namespace: 'meeting',
-  cors: { origin: '*', credentials: true },
+  cors: websocketCorsOptions(),
 })
 export class MeetingGateway
   implements OnGatewayConnection, OnGatewayDisconnect, OnModuleInit
@@ -219,6 +223,10 @@ export class MeetingGateway
 
   async handleConnection(client: Socket) {
     try {
+      if (!isAllowedOrigin(client.handshake?.headers?.origin)) {
+        return this.kick(client, 'Origin not allowed');
+      }
+
       const token =
         (client.handshake.auth?.token as string) ??
         (client.handshake.headers?.authorization as string)?.replace(
@@ -876,6 +884,7 @@ export class MeetingGateway
     try {
       return this.jwtService.verify<AuthPayload>(token, {
         secret: this.config.get<string>('JWT_SECRET'),
+        algorithms: ['HS256'],
       });
     } catch {
       return null;

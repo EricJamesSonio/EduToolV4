@@ -28,6 +28,7 @@ export class AdminRequestSessionGuard implements CanActivate {
     try {
       const payload = this.jwtService.verify<AdminRequestSessionClaims>(
         header.slice('Bearer '.length),
+        { algorithms: ['HS256'] },
       );
 
       if (payload?.type !== 'admin-request') {

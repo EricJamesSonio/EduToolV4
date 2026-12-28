@@ -19,10 +19,7 @@
 //   npx ts-node -r tsconfig-paths/register src/seeds/backfill-missing-display-ids.ts --apply
 //
 // Connection setup mirrors DatabaseService (core/database/database.provider.ts)
-// exactly — same local-vs-managed-Postgres SSL detection, same
-// DB_SSL_REJECT_UNAUTHORIZED opt-in, same sslmode stripping — so this script
-// connects correctly whether run against local Postgres or the managed
-// (self-signed TLS) instance.
+// and keeps pg's default TLS verification.
 
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -33,36 +30,12 @@ import { generateStudentId } from '@/modules/student/student.utils';
 const APPLY = process.argv.includes('--apply');
 
 function buildPrismaClient(): PrismaClient {
-  const skipVerify = process.env.DB_SSL_REJECT_UNAUTHORIZED === 'false';
-
-  let connectionString = process.env.DATABASE_URL;
+  const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error('DATABASE_URL environment variable is required');
   }
 
-  let ssl: { rejectUnauthorized: boolean } | undefined;
-
-  const isLocal =
-    connectionString.includes('localhost') ||
-    connectionString.includes('127.0.0.1');
-
-  if (skipVerify && !isLocal) {
-    ssl = { rejectUnauthorized: false };
-
-    const queryIndex = connectionString.lastIndexOf('?');
-    if (queryIndex !== -1) {
-      const params = new URLSearchParams(connectionString.slice(queryIndex + 1));
-      params.delete('sslmode');
-      const query = params.toString();
-      connectionString =
-        connectionString.slice(0, queryIndex) + (query ? `?${query}` : '');
-    }
-  }
-
-  const pool = new Pool({
-    connectionString,
-    ...(ssl ? { ssl } : {}),
-  });
+  const pool = new Pool({ connectionString });
 
   const adapter = new PrismaPg(pool);
   return new PrismaClient({ adapter, log: ['warn', 'error'] });

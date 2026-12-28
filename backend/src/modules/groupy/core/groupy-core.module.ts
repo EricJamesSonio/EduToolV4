@@ -7,7 +7,7 @@
 // GroupyGateway must be instantiated exactly once: two instances would
 // register the 'groupy' socket namespace twice.
 import { Module } from '@nestjs/common';
-import { JwtModule } from '@nestjs/jwt';
+import { JwtModule, type JwtSignOptions } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
 import { GroupyRepository } from '../groupy.repository';
@@ -21,7 +21,9 @@ import { GroupyGateway } from '../groupy.gateway';
       useFactory: (config: ConfigService) => ({
         secret: config.get<string>('JWT_SECRET'),
         signOptions: {
-          expiresIn: config.get<string>('JWT_EXPIRES_IN') || '1d',
+          algorithm: 'HS256',
+          expiresIn: (config.get<string>('JWT_EXPIRES_IN') ||
+            '1d') as JwtSignOptions['expiresIn'],
         },
       }),
     }),

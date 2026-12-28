@@ -1,6 +1,6 @@
 // @/modules/auth/auth.module.ts
 import { Module } from '@nestjs/common';
-import { JwtModule } from '@nestjs/jwt';
+import { JwtModule, type JwtSignOptions } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
@@ -20,7 +20,9 @@ import { MailModule } from '@/modules/mail/mail.module';
       useFactory: (configService: ConfigService) => ({
         secret: configService.get<string>('jwt.secret')!,
         signOptions: {
-          expiresIn: configService.get<string>('jwt.expiresIn'),
+          algorithm: 'HS256',
+          expiresIn:
+            configService.get<string>('jwt.expiresIn') as JwtSignOptions['expiresIn'],
         },
       }),
     }),

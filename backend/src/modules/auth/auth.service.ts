@@ -5,7 +5,7 @@ import {
   ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { AccountStatus, OtpPurpose } from '@prisma/client';
 
@@ -23,6 +23,7 @@ import {
   RegistrationRequestView,
 } from './entity/admin-request-session.entity';
 import { comparePassword, hashPassword } from '@/commons/utils/hash.util';
+import { generateOtpCode } from '@/commons/utils/random-code.util';
 import { MailService } from '@/modules/mail/mail.service';
 import { PersonalEmailRegistryService } from '@/commons/services/personal-email-registry.service';
 
@@ -88,7 +89,7 @@ export class AuthService {
       throw new BadRequestException('Email already registered');
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = generateOtpCode();
 
     await this.authRepository.createOtp({
       email: dto.email,
@@ -138,7 +139,7 @@ export class AuthService {
   }
 
   async resendOtp(dto: ResendOtpDto): Promise<{ message: string }> {
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = generateOtpCode();
 
     await this.authRepository.createOtp({
       email: dto.email,
@@ -161,7 +162,7 @@ export class AuthService {
     email: string,
     orgId: string,
   ): Promise<{ message: string }> {
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = generateOtpCode();
 
     await this.authRepository.createOtp({
       email,
@@ -230,7 +231,7 @@ export class AuthService {
   async sendAdminRequestOtp(
     dto: SendAdminRequestOtpDto,
   ): Promise<{ message: string }> {
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = generateOtpCode();
 
     await this.authRepository.createOtp({
       email: dto.email,
@@ -359,7 +360,10 @@ export class AuthService {
       // rejects it immediately and distinguishes "expired" from "invalid".
       const payload = this.jwtService.verify<TokenPayload>(
         incomingRefreshToken,
-        { secret: this.configService.get<string>('jwt.secret') },
+        {
+          secret: this.configService.get<string>('jwt.secret'),
+          algorithms: ['HS256'],
+        },
       );
       if (!payload?.sub) throw new Error('Missing sub claim');
       accountId = payload.sub;
@@ -412,7 +416,10 @@ export class AuthService {
     try {
       const payload = this.jwtService.verify<TokenPayload>(
         incomingRefreshToken,
-        { secret: this.configService.get<string>('jwt.secret') },
+        {
+          secret: this.configService.get<string>('jwt.secret'),
+          algorithms: ['HS256'],
+        },
       );
       if (!payload?.sub) return;
       accountId = payload.sub;
@@ -506,7 +513,8 @@ export class AuthService {
     };
 
     const accessToken = this.jwtService.sign(payload, {
-      expiresIn: this.configService.get<string>('jwt.expiresIn') ?? '1h',
+      expiresIn: (this.configService.get<string>('jwt.expiresIn') ??
+        '1h') as JwtSignOptions['expiresIn'],
     });
 
     const refreshToken = this.jwtService.sign(payload, {

@@ -15,6 +15,7 @@ import {
   UpdateProfileDto,
 } from './dto/profile.dto';
 import { extractLevelNumber } from '@/modules/level/level-label.util';
+import { generateOtpCode } from '@/commons/utils/random-code.util';
 
 const PERSONAL_EMAIL_CLAIMED_MESSAGE =
   'This email was just claimed by another account. Please try a different one.';
@@ -112,7 +113,7 @@ async getCurrentEnrollment(accountId: string) {
       );
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = generateOtpCode();
     await this.authRepository.createOtp({
       email: dto.newEmail,
       code,

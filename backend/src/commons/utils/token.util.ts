@@ -6,5 +6,5 @@ export const generateToken = (jwtService: JwtService, payload: any) => {
 };
 
 export const verifyToken = (jwtService: JwtService, token: string) => {
-  return jwtService.verify(token);
+  return jwtService.verify(token, { algorithms: ['HS256'] });
 };

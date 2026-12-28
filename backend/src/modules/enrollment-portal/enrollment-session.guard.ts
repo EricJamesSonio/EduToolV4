@@ -29,6 +29,7 @@ export class EnrollmentSessionGuard implements CanActivate {
     try {
       const payload = this.jwtService.verify<EnrollmentSessionClaims>(
         header.slice('Bearer '.length),
+        { algorithms: ['HS256'] },
       );
 
       if (payload?.type !== 'enrollment') {

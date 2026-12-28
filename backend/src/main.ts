@@ -15,6 +15,7 @@ import helmet from 'helmet';
 import type { NextFunction, Request, Response } from 'express';
 import { Logger } from '@nestjs/common';
 import { resolveTrustProxy } from './core/config/trust-proxy.util';
+import { getAllowedOrigins } from './commons/utils/cors.util';
 
 // Env loading:
 //   - When started through scripts/with-env.js (npm run dev / npm run prod)
@@ -111,10 +112,7 @@ async function bootstrap() {
   // CORS origins are driven by CORS_ORIGIN (comma-separated). Fails closed
   // (empty = no cross-origin requests allowed) so production never assumes a
   // hardcoded host. Example: CORS_ORIGIN=https://app.onrender.com
-  const allowedOrigins = (process.env.CORS_ORIGIN ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  const allowedOrigins = getAllowedOrigins();
 
   app.enableCors({
     origin: allowedOrigins,

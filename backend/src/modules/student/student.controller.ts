@@ -14,9 +14,11 @@ import {
   Res,
   UploadedFile,
   UseInterceptors,
+  BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
+import { extname } from 'path';
 import { StudentService } from './student.service';
 import {
   CreateStudentDto,
@@ -34,6 +36,15 @@ import {
   RegistrarReadOnly,
 } from '@/commons/decorators/roles.decorator';
 import { CurrentUser } from '@/commons/decorators/current-user.decorator';
+
+const STUDENT_CSV_MAX_BYTES = 5 * 1024 * 1024;
+const STUDENT_CSV_MIME_TYPES = new Set([
+  'text/csv',
+  'application/csv',
+  'application/vnd.ms-excel',
+  'text/plain',
+  'application/octet-stream',
+]);
 
 @Controller('students')
 @UseGuards(AuthGuard, RolesGuard)
@@ -96,7 +107,22 @@ export class StudentController {
 
   @Post('import')
   @Roles('admin')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: STUDENT_CSV_MAX_BYTES, files: 1 },
+      fileFilter: (_req, file, cb) => {
+        const ext = extname(file.originalname).toLowerCase();
+        if (
+          ext !== '.csv' ||
+          !STUDENT_CSV_MIME_TYPES.has(file.mimetype.toLowerCase())
+        ) {
+          cb(new BadRequestException('Only CSV files are allowed.'), false);
+          return;
+        }
+        cb(null, true);
+      },
+    }),
+  )
   @HttpCode(HttpStatus.OK)
   async bulkImport(
     @CurrentUser('org_id') orgId: string,

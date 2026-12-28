@@ -9,7 +9,7 @@ import { PlatformOwnerGuard } from './guards/platform-owner.guard';
   imports: [
     JwtModule.register({
       secret: process.env.JWT_SECRET,
-      signOptions: { expiresIn: '1d' },
+      signOptions: { algorithm: 'HS256', expiresIn: '1d' },
     }),
   ],
   controllers: [PlatformController],

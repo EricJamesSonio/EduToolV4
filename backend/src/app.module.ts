@@ -3,8 +3,6 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ServeStaticModule } from '@nestjs/serve-static';
-import { join } from 'path';
 
 import { CoreModule } from './core/core.module';
 
@@ -44,12 +42,6 @@ import { RequestIdMiddleware } from './core/middleware/request-id.middleware';
     // (e.g. @nest-lab/throttler-storage-redis) at that point.
     ThrottlerModule.forRoot({
       throttlers: [{ ttl: 60_000, limit: 100 }],
-    }),
-
-    ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '..', 'uploads'),
-      serveRoot: '/uploads',
-      serveStaticOptions: { index: false },
     }),
 
     CoreModule,

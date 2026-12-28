@@ -11,6 +11,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { JwtService } from '@nestjs/jwt';
 import { DatabaseService } from '@/core/database/database.provider';
 import { SocketRateLimiter } from '@/commons/utils/socket-rate-limiter.util';
+import { websocketCorsOptions } from '@/commons/utils/cors.util';
 
 const PRESENCE_LIMIT = { capacity: 6, refillMs: 5_000 };
 
@@ -26,7 +27,7 @@ interface Watcher {
 @SkipThrottle({ default: true })
 @WebSocketGateway({
   namespace: 'meeting',
-  cors: { origin: '*', credentials: true },
+  cors: websocketCorsOptions(),
 })
 export class MeetingPresenceGateway implements OnGatewayDisconnect {
   @WebSocketServer() server: Server;

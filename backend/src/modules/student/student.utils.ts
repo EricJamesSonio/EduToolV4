@@ -1,15 +1,15 @@
 // backend/src/modules/student/student.utils.ts
+import {
+  ALPHANUMERIC_CHARSET,
+  generateRandomCode,
+} from '@/commons/utils/random-code.util';
 
 /**
  * Generates a random 10-character alphanumeric system password.
  * Never log or persist the returned value.
  */
 export function generateSystemPassword(): string {
-  const chars =
-    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  return Array.from({ length: 10 }, () =>
-    chars.charAt(Math.floor(Math.random() * chars.length)),
-  ).join('');
+  return generateRandomCode(10, ALPHANUMERIC_CHARSET);
 }
 
 /**
@@ -17,11 +17,7 @@ export function generateSystemPassword(): string {
  * Format: STU-XXXXXXXX (8 random alphanumeric chars)
  */
 export function generateStudentId(): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  const random = Array.from({ length: 8 }, () =>
-    chars.charAt(Math.floor(Math.random() * chars.length)),
-  ).join('');
-  return `STU-${random}`;
+  return `STU-${generateRandomCode(8)}`;
 }
 
 /**

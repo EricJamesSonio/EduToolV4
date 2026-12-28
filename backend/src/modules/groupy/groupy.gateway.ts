@@ -15,6 +15,10 @@ import {
   SOCKET_CONNECT_LIMIT,
   SocketRateLimiter,
 } from '@/commons/utils/socket-rate-limiter.util';
+import {
+  isAllowedOrigin,
+  websocketCorsOptions,
+} from '@/commons/utils/cors.util';
 
 interface AuthPayload {
   sub: string;
@@ -29,7 +33,7 @@ interface AuthPayload {
 @SkipThrottle({ default: true })
 @WebSocketGateway({
   namespace: 'groupy',
-  cors: { origin: '*', credentials: true },
+  cors: websocketCorsOptions(),
 })
 export class GroupyGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer() server: Server;
@@ -53,6 +57,10 @@ export class GroupyGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   async handleConnection(client: Socket) {
     try {
+      if (!isAllowedOrigin(client.handshake?.headers?.origin)) {
+        return this.kick(client, 'Origin not allowed');
+      }
+
       const token =
         (client.handshake.auth?.token as string) ??
         (client.handshake.headers?.authorization as string)?.replace(
@@ -223,6 +231,7 @@ export class GroupyGateway implements OnGatewayConnection, OnGatewayDisconnect {
     try {
       return this.jwtService.verify<AuthPayload>(token, {
         secret: this.config.get<string>('JWT_SECRET'),
+        algorithms: ['HS256'],
       });
     } catch {
       return null;

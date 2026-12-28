@@ -22,7 +22,7 @@ export class AllExceptionFilter implements ExceptionFilter {
       return response.status(HttpStatus.BAD_REQUEST).json({
         success: false,
         statusCode: HttpStatus.BAD_REQUEST,
-        message: 'File is too large. Please upload an image under 2MB.',
+        message: 'File is too large. Please upload a smaller file.',
       });
     }
     if (exception?.name === 'MulterError') {

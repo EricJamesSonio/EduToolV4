@@ -44,7 +44,9 @@ export class EnrollmentPortalService {
   ) {}
 
   verifySessionToken(token: string): EnrollmentSessionClaims {
-    return this.jwtService.verify<EnrollmentSessionClaims>(token);
+    return this.jwtService.verify<EnrollmentSessionClaims>(token, {
+      algorithms: ['HS256'],
+    });
   }
 
   async getPortal(

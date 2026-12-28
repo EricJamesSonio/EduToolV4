@@ -118,21 +118,6 @@ function describeDb(target, file) {
   };
 }
 
-function applyPrismaSsl(db) {
-  if (db.isLocal) {
-    return;
-  }
-  if (process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false') {
-    return;
-  }
-
-  const url = new URL(process.env.DATABASE_URL);
-  if (!url.searchParams.has('sslaccept')) {
-    url.searchParams.set('sslaccept', 'accept_invalid_certs');
-    process.env.DATABASE_URL = url.toString();
-  }
-}
-
 function ask(question) {
   return new Promise((resolve) => {
     const rl = readline.createInterface({
@@ -199,10 +184,6 @@ async function main() {
   const { target, flags, command } = parseArgs(process.argv.slice(2));
   const file = loadEnv(target);
   const db = describeDb(target, file);
-
-  if (flags.has('--prisma')) {
-    applyPrismaSsl(db);
-  }
 
   const commandText = command.map(quote).join(' ');
   printBanner(target, file, db, commandText);

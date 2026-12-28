@@ -41,6 +41,12 @@ COPY --from=builder /app/prisma ./prisma
 # Static assets (org logos, profiles, seeded school images)
 COPY uploads ./uploads
 
+# The runtime process only needs write access to uploads/cache directories.
+RUN mkdir -p uploads/profiles uploads/organizations \
+    && chown -R node:node /app
+
+USER node
+
 EXPOSE 5000
 
 CMD ["node", "dist/main.js"]
