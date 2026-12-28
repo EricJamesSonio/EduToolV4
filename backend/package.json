@@ -71,6 +71,8 @@
     "cache-manager": "^5.7.6",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
+    "dotenv": "^18.0.10",
+    "dotenv-expand": "^1000.0.0",
     "exceljs": "^4.4.0",
     "googleapis": "^190.0.0",
     "helmet": "^8.2.0",
