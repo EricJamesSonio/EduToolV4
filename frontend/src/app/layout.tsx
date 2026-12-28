@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { Kodchasan, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "../styles/globals.css";
 import { Providers } from "./providers";
@@ -34,11 +35,14 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Required for per-request CSP nonces: static HTML cannot carry a fresh nonce.
+  await connection();
+
   return (
     <html
       lang="en"
