@@ -1,6 +1,6 @@
 # TICK-INFRA-020 — Document backend developer commands
 
-Status: in-progress
+Status: blocked
 Priority: low
 Created: 2026-12-28
 Created by: agent
@@ -59,7 +59,11 @@ migration setup.
 
 ## Blocker
 
-None.
+The pnpm migration and requested workspace settings exist only in three
+local-only commits on `main`; `origin/development` does not contain them.
+The required feature workflow starts from `development`, so writing
+documentation there would describe the old npm setup instead of the
+requested pnpm setup. Waiting for the migration to land in `development`.
 
 ## Activity Log
 
@@ -70,6 +74,8 @@ Confidence: 98/100 (Requirement clarity 25, Codebase verification 25,
 Architecture fit 20, Edge cases 14, Blast radius 14). Node 20 comes from
 CI; pnpm 10 is specified by the task; the package manifest does not pin
 either.
+2026-12-28 — Blocked before implementation: the latest development base
+does not include the local-only pnpm migration currently present on main.
 
 ## Commits
 
