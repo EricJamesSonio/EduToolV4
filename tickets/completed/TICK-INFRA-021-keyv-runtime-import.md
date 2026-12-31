@@ -1,6 +1,6 @@
 # TICK-INFRA-021 — Fix Keyv runtime constructor import
 
-Status: merged
+Status: completed
 Priority: medium
 Created: 2026-12-31
 Created by: Copilot CLI
@@ -50,7 +50,7 @@ with `TypeError: _keyv.Keyv is not a constructor`.
 - Full suite: not run
 - Development integration: passed on development merge commit c6636c7b
 
-## Blocker
+## Completion\n\nMerged to `development` at `c6636c7b`; feature branch and worktree removed.\n\n## Blocker
 
 None.
 
