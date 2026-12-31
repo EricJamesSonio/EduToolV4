@@ -1,6 +1,6 @@
 # TICK-INFRA-021 — Fix Keyv runtime constructor import
 
-Status: ready-for-review
+Status: merged
 Priority: medium
 Created: 2026-12-31
 Created by: Copilot CLI
@@ -48,7 +48,7 @@ with `TypeError: _keyv.Keyv is not a constructor`.
 
 - Targeted: `pnpm exec jest src/core/cache/__TEST__/app-cache.service.spec.ts --runInBand` — 4/4 passed
 - Full suite: not run
-- Development integration: not run
+- Development integration: passed on development merge commit c6636c7b
 
 ## Blocker
 
