@@ -1,7 +1,7 @@
 // src/core/cache/app-cache.module.ts
 import { Module } from '@nestjs/common';
 import { CacheModule } from '@nestjs/cache-manager';
-import { Keyv } from 'keyv';
+import Keyv from 'keyv';
 import { AppCacheService } from './app-cache.service';
 
 class BoundedMap<K, V> extends Map<K, V> {
