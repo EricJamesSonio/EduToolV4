@@ -46,13 +46,12 @@ describe('GradeStudentService.getMyGrades — batched terms', () => {
         { id: 'a-2', type: 'quiz', title: 'Q2', term_id: 't-2', total_items: 20 },
       ]),
       findGradingSchemeForClass: jest.fn().mockResolvedValue(scheme),
-      // Old per-term methods must NOT be used anymore.
       findByStudent: jest.fn(),
       findSubmissionsForTerm: jest.fn(),
       findAssessmentsForTerm: jest.fn(),
     };
     const enrollmentRepo = {
-      findOneByStudentAndClass: jest.fn().mockResolvedValue({ id: 'enr-1' }),
+      findReadableByStudentAndClass: jest.fn().mockResolvedValue({ id: 'enr-1' }),
     };
     const service = new GradeStudentService(
       gradeRepo as any,

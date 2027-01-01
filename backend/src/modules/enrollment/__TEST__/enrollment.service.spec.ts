@@ -8,6 +8,10 @@ jest.mock('../enrollment-eligibility.util', () => ({
 }));
 
 import { resolveSubjectAcademicStructure, isEligibleForClassStructure } from '../enrollment-eligibility.util';
+jest.mock('../semester-enrollment-lock.util', () => ({
+  assertSemesterOpenForEnrollment: jest.fn(async () => undefined),
+}));
+
 
 describe('EnrollmentService', () => {
   let service: EnrollmentService;

@@ -10,6 +10,10 @@ jest.mock('../../enrollment/enrollment-eligibility.util', () => ({
 }));
 
 import { isEligibleForClassStructure } from '../../enrollment/enrollment-eligibility.util';
+jest.mock('../../enrollment/semester-enrollment-lock.util', () => ({
+  assertSemesterOpenForEnrollment: jest.fn(async () => undefined),
+}));
+
 
 // Part 1b: the student-detail "Enroll in class" surface used to duplicate the
 // enrollment gates inline and SKIPPED the prerequisite gate entirely — a direct

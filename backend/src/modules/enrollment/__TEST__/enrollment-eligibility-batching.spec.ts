@@ -1,8 +1,5 @@
 import { resolveSubjectAcademicStructures } from '../enrollment-eligibility.util';
 
-// Perf Phase 5: batched structure resolution — one subject query for many
-// subjects, identical program precedence and set semantics as the single path.
-
 describe('resolveSubjectAcademicStructures', () => {
   const makeDb = (subjects: any[]) => ({
     subject: { findMany: jest.fn().mockResolvedValue(subjects) },
@@ -73,26 +70,26 @@ describe('resolveSubjectAcademicStructures', () => {
         where: { id: { in: ['s-direct', 's-course', 's-shared'] }, org_id: 'org-1', deleted_at: null },
       }),
     );
-    // Direct link wins.
     expect(res.get('s-direct')).toEqual({
       programId: 'p-1',
       courseIds: [],
       strandIds: [],
       levelIds: [],
+      levelRanks: [],
     });
-    // Course beats level; own ids collected.
     expect(res.get('s-course')).toEqual({
       programId: 'p-2',
       courseIds: ['c-1'],
       strandIds: [],
       levelIds: ['l-1'],
+      levelRanks: [],
     });
-    // Sharing program + sharing-bound ids collected.
     expect(res.get('s-shared')).toEqual({
       programId: 'p-3',
       courseIds: ['c-2'],
       strandIds: [],
       levelIds: ['l-2'],
+      levelRanks: [],
     });
   });
 

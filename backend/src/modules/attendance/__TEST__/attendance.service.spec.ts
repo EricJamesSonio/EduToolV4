@@ -4,6 +4,8 @@ import { AttendanceService } from '../attendance.service';
 describe('AttendanceService (High-Value Tests)', () => {
   let service: AttendanceService;
 
+  const pastDate = new Date('2025-01-01T00:00:00.000Z');
+
   const db = {
     class: { findUnique: jest.fn(), findFirst: jest.fn() },
     subject: { findFirst: jest.fn() },
@@ -37,8 +39,6 @@ describe('AttendanceService (High-Value Tests)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
-    // TICK-INFRA-017: generation skips (day, sub_index) pairs that already
-    // have sessions — default to "none exist" unless a test says otherwise.
     attendanceRepo.findSessionsByClass.mockResolvedValue([]);
 
     service = new AttendanceService(
@@ -48,10 +48,6 @@ describe('AttendanceService (High-Value Tests)', () => {
       lessonService as any,
     );
   });
-
-  // ─────────────────────────────────────────────
-  // 1. SESSION GENERATION SAFETY
-  // ─────────────────────────────────────────────
 
   it('does nothing when class has no schedules', async () => {
     db.class.findUnique.mockResolvedValue({
@@ -121,10 +117,6 @@ describe('AttendanceService (High-Value Tests)', () => {
     );
   });
 
-  // ─────────────────────────────────────────────
-  // 2. BLOCKED DATE LOGIC (FIXED)
-  // ─────────────────────────────────────────────
-
   it('does not create sessions on blocked calendar dates', async () => {
     db.class.findUnique.mockResolvedValue({
       id: 'c1',
@@ -148,7 +140,6 @@ describe('AttendanceService (High-Value Tests)', () => {
       ],
     });
 
-    // BLOCK EVERYTHING
     db.academicCalendar.findMany.mockResolvedValue([
       {
         start_date: new Date('2025-01-01'),
@@ -164,13 +155,8 @@ describe('AttendanceService (High-Value Tests)', () => {
 
     await service.generateSessionsForClass('c1', 'org1');
 
-    // ✅ FIX: function is NOT called when sessions.length === 0
     expect(attendanceRepo.createManySessions).not.toHaveBeenCalled();
   });
-
-  // ─────────────────────────────────────────────
-  // 3. CLASS SECURITY GUARD
-  // ─────────────────────────────────────────────
 
   it('throws when class does not exist', async () => {
     db.class.findFirst.mockResolvedValue(null);
@@ -179,10 +165,6 @@ describe('AttendanceService (High-Value Tests)', () => {
       NotFoundException,
     );
   });
-
-  // ─────────────────────────────────────────────
-  // 4. SESSION ACCESS CONTROL
-  // ─────────────────────────────────────────────
 
   it('throws when session does not belong to class', async () => {
     db.class.findFirst.mockResolvedValue({ id: 'c1' });
@@ -197,16 +179,13 @@ describe('AttendanceService (High-Value Tests)', () => {
     );
   });
 
-  // ─────────────────────────────────────────────
-  // 5. BULK ATTENDANCE VALIDATION
-  // ─────────────────────────────────────────────
-
   it('rejects bulk update if student is not enrolled', async () => {
     db.class.findFirst.mockResolvedValue({ id: 'c1' });
 
     attendanceRepo.findSessionById.mockResolvedValue({
       id: 's1',
       class_id: 'c1',
+      date: pastDate,
     });
 
     db.enrollment.findMany.mockResolvedValue([{ student_id: 's1' }]);
@@ -224,6 +203,7 @@ describe('AttendanceService (High-Value Tests)', () => {
     attendanceRepo.findSessionById.mockResolvedValue({
       id: 's1',
       class_id: 'c1',
+      date: pastDate,
     });
 
     db.enrollment.findMany.mockResolvedValue([{ student_id: 's1' }]);
@@ -232,7 +212,6 @@ describe('AttendanceService (High-Value Tests)', () => {
       records: [{ studentId: 's1', status: 'P' }],
     } as any);
 
-    // Perf Phase 3: one batched save instead of per-record upserts.
     expect(attendanceRepo.upsertRecord).not.toHaveBeenCalled();
     expect(attendanceRepo.saveRecordsBulk).toHaveBeenCalledTimes(1);
     expect(attendanceRepo.saveRecordsBulk).toHaveBeenCalledWith({
@@ -242,16 +221,13 @@ describe('AttendanceService (High-Value Tests)', () => {
     });
   });
 
-  // ─────────────────────────────────────────────
-  // 6. UPDATE RECORD SAFETY
-  // ─────────────────────────────────────────────
-
   it('rejects update when record does not belong to session', async () => {
     db.class.findFirst.mockResolvedValue({ id: 'c1' });
 
     attendanceRepo.findSessionById.mockResolvedValue({
       id: 's1',
       class_id: 'c1',
+      date: pastDate,
     });
 
     attendanceRepo.findRecordById.mockResolvedValue({
@@ -272,6 +248,7 @@ describe('AttendanceService (High-Value Tests)', () => {
     attendanceRepo.findSessionById.mockResolvedValue({
       id: 's1',
       class_id: 'c1',
+      date: pastDate,
     });
 
     attendanceRepo.findRecordById.mockResolvedValue({
@@ -296,10 +273,6 @@ describe('AttendanceService (High-Value Tests)', () => {
     expect(result.status).toBe('P');
   });
 
-  // ─────────────────────────────────────────────
-  // 7. AUTO MARK ATTENDANCE
-  // ─────────────────────────────────────────────
-
   it('calls repo when marking present from submission', async () => {
     await service.markPresentFromSubmission({
       orgId: 'org1',
@@ -310,10 +283,6 @@ describe('AttendanceService (High-Value Tests)', () => {
 
     expect(attendanceRepo.markPresentFromSubmission).toHaveBeenCalled();
   });
-
-  // ─────────────────────────────────────────────
-  // 8. SESSION GROUPING LOGIC
-  // ─────────────────────────────────────────────
 
   it('groups sessions by week number', async () => {
     db.class.findFirst.mockResolvedValue({ id: 'c1' });

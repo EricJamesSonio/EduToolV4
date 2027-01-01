@@ -1,23 +1,22 @@
-// backend/src/modules/auth/__TEST__/auth-metadata-preservation.spec.ts
-//
-// Regression test for the bug where saveRefreshToken/clearRefreshToken
-// replaced the whole Profile.metadata JSON blob, silently destroying
-// educatorId/studentId (and, for students, levelId/sectionId) on every
-// login, logout, or token refresh. See auth.repository.ts for the fix.
-//
-// NOTE: adjust the DatabaseService mock shape below to match whatever
-// pattern your other *.spec.ts files already use for mocking Prisma —
-// this file assumes `db.profile` / `db.$transaction` are jest.fn()s, which
-// is the most common shape, but wasn't verified against an existing spec
-// file since none was available when this was written.
-
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthRepository } from '../auth.repository';
 import { DatabaseService } from '@/core/database/database.provider';
 
-describe('AuthRepository — metadata preservation', () => {
+describe('AuthRepository - metadata preservation', () => {
   let repository: AuthRepository;
   let profileStore: Record<string, Record<string, any>>;
+
+  const issued = (refreshToken: string) => ({
+    refreshToken,
+    refreshIssuedAt: expect.any(Number),
+    sessionClosingAt: null,
+  });
+
+  const cleared = {
+    refreshToken: null,
+    refreshIssuedAt: null,
+    sessionClosingAt: null,
+  };
 
   function makeDbMock() {
     profileStore = {
@@ -45,8 +44,6 @@ describe('AuthRepository — metadata preservation', () => {
 
     return {
       profile,
-      // Tests below call methods that internally use $transaction — run the
-      // callback against the same mocked client so writes land in profileStore.
       $transaction: jest.fn(async (fn: any) => fn({ profile })),
     };
   }
@@ -69,7 +66,7 @@ describe('AuthRepository — metadata preservation', () => {
 
     expect(profileStore['acct-1']).toEqual({
       educatorId: 'EDU-ABC12345',
-      refreshToken: 'hashed-token-1',
+      ...issued('hashed-token-1'),
     });
   });
 
@@ -79,7 +76,7 @@ describe('AuthRepository — metadata preservation', () => {
 
     expect(profileStore['acct-1']).toEqual({
       educatorId: 'EDU-ABC12345',
-      refreshToken: 'hashed-token-2',
+      ...issued('hashed-token-2'),
     });
   });
 
@@ -89,32 +86,26 @@ describe('AuthRepository — metadata preservation', () => {
 
     expect(profileStore['acct-1']).toEqual({
       educatorId: 'EDU-ABC12345',
-      refreshToken: null,
+      ...cleared,
     });
   });
 
   it('preserves studentId, levelId, and sectionId the same way', async () => {
-    profileStore['acct-2'] = {
+    const identity = {
       studentId: 'STU-XYZ98765',
       levelId: 'level-1',
       sectionId: 'section-1',
     };
+    profileStore['acct-2'] = { ...identity };
 
     await repository.saveRefreshToken('acct-2', 'hashed-token');
     expect(profileStore['acct-2']).toEqual({
-      studentId: 'STU-XYZ98765',
-      levelId: 'level-1',
-      sectionId: 'section-1',
-      refreshToken: 'hashed-token',
+      ...identity,
+      ...issued('hashed-token'),
     });
 
     await repository.clearRefreshToken('acct-2');
-    expect(profileStore['acct-2']).toEqual({
-      studentId: 'STU-XYZ98765',
-      levelId: 'level-1',
-      sectionId: 'section-1',
-      refreshToken: null,
-    });
+    expect(profileStore['acct-2']).toEqual({ ...identity, ...cleared });
   });
 
   it('saveRefreshToken on a brand-new account (no existing profile) still creates it correctly', async () => {
@@ -122,6 +113,6 @@ describe('AuthRepository — metadata preservation', () => {
 
     await repository.saveRefreshToken('acct-3', 'hashed-token');
 
-    expect(profileStore['acct-3']).toEqual({ refreshToken: 'hashed-token' });
+    expect(profileStore['acct-3']).toEqual(issued('hashed-token'));
   });
 });

@@ -1,5 +1,11 @@
 import { NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { ClassService } from '../class.service';
+jest.mock('../class-detail.util', () => ({
+  loadClassDetail: jest.fn(async (_db: unknown, id: string) =>
+    id === 'nope' ? null : { id },
+  ),
+}));
+
 
 describe('ClassService', () => {
   let service: ClassService;
