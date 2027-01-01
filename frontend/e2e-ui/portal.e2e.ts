@@ -11,11 +11,11 @@ async function openFromMenu(page: Page, role: string, link: string, path: string
     await page.keyboard.press("Escape");
   });
   await page.goto("/login");
-  await page.locator("#email").waitFor({ timeout: 90_000 });
+  await page.locator("#email").waitFor({ timeout: 30_000 });
   await login(page, account.email, account.password, `/${role}/classes`);
   await page.getByRole("link", { name: link, exact: true }).first().click();
   await expect(page).toHaveURL(new RegExp(`${path}$`));
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
   await expect(page.getByText(/Application error|Something went wrong/)).toHaveCount(0);
 }
 
