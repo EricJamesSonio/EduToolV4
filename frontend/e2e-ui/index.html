@@ -11,25 +11,29 @@
   :root { color-scheme: dark; --bg: #0A1628; --fg: #EAF0FA; --card: #13233F; --muted: #1E2F4A; --line: #2A3D5E; --primary: #3A7BCE; --bar: #081224; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 500 14px/1.6 Kodchasan, system-ui, sans-serif; }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--fg); font: 500 14px/1.6 Kodchasan, system-ui, sans-serif; }
 header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 10px 24px; background: var(--bar); color: #F0F4FA; border-bottom: 4px solid var(--accent); }
 .brand { display: flex; align-items: center; gap: 12px; }
 header img { width: 40px; height: 40px; border-radius: 8px; }
-nav { grid-column: 2; display: flex; justify-content: center; gap: 6px; }
-main { max-width: 1400px; margin: 0 auto; padding: 20px 24px; }
-.tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; }
-.grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px; overflow-x: auto; }
-h2, h3 { margin: 0 0 12px; font-size: 16px; }
-h3 { margin-top: 16px; font-size: 14px; }
+nav { grid-column: 2; display: flex; gap: 6px; }
+main { flex: 1; min-height: 0; width: 100%; max-width: 1400px; margin: 0 auto; padding: 16px 24px; }
+.grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 20px; height: 100%; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+.side { align-self: start; max-height: 100%; overflow-y: auto; }
+.panel { height: 100%; min-height: 0; overflow: auto; }
+.gap { margin-bottom: 16px; }
+h2, h3 { margin: 0; font-size: 16px; }
+h3 { margin: 16px 0 8px; font-size: 14px; }
 button, input { font: inherit; border-radius: 4px; }
 button { cursor: pointer; padding: 4px 12px; background: var(--card); color: var(--fg); border: 1px solid var(--primary); }
 button:disabled { opacity: .5; cursor: default; }
 button.main, button.on { background: var(--accent); border-color: var(--accent); color: #0A2E5C; font-weight: 700; }
 input[type=number] { width: 100%; padding: 4px 8px; background: var(--card); color: var(--fg); border: 1px solid var(--line); }
-.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-.row label { flex: 1; }
-.step { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.row label, .tabs button { flex: 1; }
+.head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.head h2 { margin-right: auto; }
+.step { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--muted); }
 .step label { flex: 1; }
 .tag { padding: 0 8px; border-radius: 4px; font-size: 12px; font-weight: 700; background: var(--muted); }
 .passed { background: #98FB98; color: #0B1E3A; }
@@ -37,14 +41,17 @@ input[type=number] { width: 100%; padding: 4px 8px; background: var(--card); col
 .running { background: #FFD166; color: #0B1E3A; }
 details { border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; padding: 8px 12px; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--muted); padding: 10px; border-radius: 6px; max-height: 360px; overflow: auto; font-size: 12px; }
-a { color: var(--fg); margin-right: 12px; }
+a { color: var(--fg); margin-right: 8px; }
 img.shot { display: block; max-width: 100%; max-height: 240px; margin: 8px 0; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 @media (max-width: 900px) {
+  body { height: auto; overflow: auto; }
   header { grid-template-columns: 1fr; justify-items: center; }
   nav { grid-column: 1; }
-  .grid { grid-template-columns: minmax(0, 1fr); }
+  .grid { display: block; height: auto; }
+  .side { max-height: none; margin-bottom: 16px; }
+  .panel { height: auto; }
 }
 </style>
 </head>
@@ -55,10 +62,12 @@ th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--lin
 const app = document.getElementById("app");
 const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const tag = (s) => `<span class="tag ${s}">${s || "not run"}</span>`;
+const seconds = (ms) => `${(ms / 1000).toFixed(1)}s`;
 const roles = { admin: "Admin", educator: "Educator", student: "Student" };
+const badStatuses = ["failed", "timedOut", "interrupted", "error"];
 const checked = new Set();
 const counts = { educators: "1", students: "1" };
-let state, view = "tests", role = "admin", openId = "", last = "";
+let state, view = "tests", role = "admin", filter = "all", openId = "", last = "", painted = "";
 let logs = { id: "", text: "" };
 
 function latest(id) {
@@ -75,18 +84,34 @@ function shown() {
   return view === "tests" ? (picked ?? state.runs[0]) : picked;
 }
 
+const picked = (run) => (filter === "errors" ? run.tests.filter((t) => badStatuses.includes(t.status)) : run.tests);
+const attempt = (t) => (t.attempts > 1 ? `, attempt ${t.attempts}` : "");
+
+function errorLines(text) {
+  const seen = new Map();
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line || line.startsWith("at ")) continue;
+    if (!/error|exception|failed|timed ?out|invalid|must not|exceeded|statusCode: [45]\d\d/i.test(line)) continue;
+    seen.set(line, (seen.get(line) ?? 0) + 1);
+  }
+  return [...seen].map(([line, n]) => (n > 1 ? `${line} (x${n})` : line)).slice(-100);
+}
+
 function resultView(run) {
   if (!run) return "<h2>No runs yet</h2><p>Pick a role and run its tests. The app and test accounts are set up first.</p>";
-  const rows = run.tests.map((t) => {
+  const rows = picked(run).map((t) => {
     const links = t.files.map((f) => `<a target="_blank" href="/files/${encodeURI(f.path)}">Open ${esc(f.name)}</a>`).join("");
     const shot = t.files.find((f) => f.name === "screenshot");
     const open = ["failed", "timedOut", "running"].includes(t.status);
-    return `<details ${open ? "open" : ""}><summary>${tag(t.status)} ${esc(t.title)} (${(t.duration / 1000).toFixed(1)}s)</summary>
+    return `<details ${open ? "open" : ""}><summary>${tag(t.status)} ${esc(t.title)} (${seconds(t.duration)}${attempt(t)})</summary>
       ${t.step ? `<p>Last action: ${esc(t.step)}</p>` : ""}${t.error ? `<pre>${esc(t.error)}</pre>` : ""}
       ${shot ? `<img class="shot" src="/files/${encodeURI(shot.path)}" alt="Screenshot">` : ""}${links}</details>`;
-  }).join("");
-  return `<h2>Run result ${tag(run.status)}</h2><p><a target="_blank" href="/files/runs/${run.id}/log.txt">Open full log</a></p>${rows}
-    <h3>Progress</h3><div id="stages"></div><h3>Live log</h3><pre id="log"></pre>`;
+  }).join("") || "<p>No failed tests in this run.</p>";
+  const option = (key, text) => `<button data-filter="${key}" class="${filter === key ? "on" : ""}">${text}</button>`;
+  return `<div class="head"><h2>Run result ${tag(run.status)}</h2>${option("all", "All")}${option("errors", "Errors only")}
+    <a target="_blank" href="/files/runs/${run.id}/log.txt">Open full log</a><button data-copy="1">Copy results</button></div>
+    ${rows}${filter === "all" ? '<h3>Progress</h3><div id="stages"></div>' : ""}<h3>${filter === "all" ? "Live log" : "Error lines"}</h3><pre id="log"></pre>`;
 }
 
 function testsView() {
@@ -94,18 +119,19 @@ function testsView() {
   const tabs = Object.entries(roles).map(([key, name]) => `<button data-role="${key}" class="${key === role ? "on" : ""}">${name}</button>`).join("");
   const list = state.steps.filter((s) => s.role === role).map((s) => `<div class="step"><label><input type="checkbox" value="${s.id}" ${checked.has(s.id) ? "checked" : ""}> ${s.id} ${esc(s.title)}</label>${tag(latest(s.id))}</div>`).join("");
   const field = (key, text) => `<label>${text}<input type="number" min="0" max="200" data-count="${key}" value="${counts[key]}"></label>`;
-  return `<div class="tabs">${tabs}</div><div class="grid"><div class="card"><h2>${roles[role]} tests</h2>
+  return `<div class="grid"><div class="card side"><div class="row tabs">${tabs}</div>
     <div class="row">${field("educators", "Educators")}${field("students", "Students")}</div>
     <div class="row"><button class="main" data-run="role" ${off}>Run ${roles[role].toLowerCase()} tests</button><button data-run="selected" ${off}>Run selected</button></div>
     <div class="row"><button data-run="all" ${off}>Run all roles</button><button data-run="stop" ${state.running ? "" : "disabled"}>Stop</button></div>
-    ${list}</div><div class="card">${resultView(shown())}</div></div>`;
+    ${list}</div><div class="card panel" id="results">${resultView(shown())}</div></div>`;
 }
 
 function historyView() {
   const rows = state.runs.map((r) => `<tr><td>${new Date(r.startedAt).toLocaleString()}</td><td>${esc(r.suite ?? "Earlier run")}</td><td>${tag(r.status)}</td>
     <td>${r.tests.filter((t) => t.status === "passed").length} of ${r.tests.length} passed</td><td><button data-open="${r.id}">Open</button></td></tr>`).join("");
   const run = shown();
-  return `<div class="card"><h2>History</h2><table><tr><th>Started</th><th>Tests</th><th>Status</th><th>Result</th><th></th></tr>${rows}</table></div>${run ? `<div class="card">${resultView(run)}</div>` : ""}`;
+  return `<div class="panel" id="results">${run ? `<div class="card gap">${resultView(run)}</div>` : ""}
+    <div class="card"><h2>History</h2><table><tr><th>Started</th><th>Tests</th><th>Status</th><th>Result</th><th></th></tr>${rows}</table></div></div>`;
 }
 
 function accountsView() {
@@ -116,8 +142,12 @@ function accountsView() {
     ${button("reset", a.email, "Reset password")}
     ${button("delete", a.email, { admin: "Block and remove", educator: "Delete", student: "Remove from list" }[a.role])}</td></tr>`).join("");
   const note = state.registry.fresh ? "<p>A new admin will be created on the next run.</p>" : "";
-  return `<div class="card"><div class="row"><h2>Test accounts</h2><button class="main" data-action="new" ${off}>New test admin</button></div>${note}
+  return `<div class="card panel" id="results"><div class="head"><h2>Test accounts</h2><button class="main" data-action="new" ${off}>New test admin</button></div>${note}
     <table><tr><th>Role</th><th>Name</th><th>Email</th><th>Password</th><th>Actions</th></tr>${rows}</table></div>`;
+}
+
+function stagesOf(text) {
+  return [...text.matchAll(/^== (.+) ==\r?$/gm)].map((m) => m[1]);
 }
 
 function paintLog(top) {
@@ -125,20 +155,48 @@ function paintLog(top) {
   const pre = app.querySelector("#log");
   if (!run || !pre) return;
   const text = logs.id === run.id ? logs.text : "";
-  const stages = [...text.matchAll(/^== (.+) ==\r?$/gm)].map((m) => m[1]);
-  app.querySelector("#stages").innerHTML = stages.map((s, i) => `<div class="step">${tag(i < stages.length - 1 ? "passed" : run.status)} ${esc(s)}</div>`).join("") || "<p>No stages yet.</p>";
-  pre.textContent = text.split("\n").slice(-300).join("\n") || "Waiting for output...";
+  const stages = stagesOf(text);
+  const box = app.querySelector("#stages");
+  if (box) box.innerHTML = stages.map((s, i) => `<div class="step">${tag(i < stages.length - 1 ? "passed" : run.status)} ${esc(s)}</div>`).join("") || "<p>No stages yet.</p>";
+  pre.textContent = filter === "errors"
+    ? errorLines(text).join("\n") || "No error lines in the log."
+    : text.split("\n").slice(-300).join("\n") || "Waiting for output...";
   pre.scrollTop = top ?? pre.scrollHeight;
 }
 
 function render() {
-  const old = app.querySelector("#log");
-  const top = old && old.scrollHeight - old.scrollTop - old.clientHeight > 30 ? old.scrollTop : null;
+  const pre = app.querySelector("#log");
+  const logTop = pre && pre.scrollHeight - pre.scrollTop - pre.clientHeight > 30 ? pre.scrollTop : null;
+  const key = `${view}:${shown()?.id}:${filter}`;
+  const panelTop = key === painted ? (app.querySelector("#results")?.scrollTop ?? 0) : 0;
   const field = document.activeElement?.dataset?.count;
   app.innerHTML = { tests: testsView, history: historyView, accounts: accountsView }[view]();
   document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
-  paintLog(top);
+  paintLog(logTop);
+  const panel = app.querySelector("#results");
+  if (panel) panel.scrollTop = panelTop;
+  painted = key;
   if (field) app.querySelector(`[data-count="${field}"]`)?.focus();
+}
+
+async function copyResults(button) {
+  const run = shown();
+  if (!run) return;
+  const text = logs.id === run.id ? logs.text : "";
+  const lines = [`Run: ${run.id}`, `Tests: ${run.suite ?? "Earlier run"}`, `Status: ${run.status}`, `Copied: ${filter === "errors" ? "errors only" : "all"}`, ""];
+  for (const t of picked(run)) {
+    lines.push(`[${t.status}] ${t.title} (${seconds(t.duration)}${attempt(t)})`);
+    if (t.step) lines.push(`Last action: ${t.step}`);
+    if (t.error) lines.push(t.error);
+  }
+  if (filter === "errors") lines.push("", "Error lines:", ...errorLines(text));
+  else lines.push("", `Stages: ${stagesOf(text).join(" > ")}`, "", "Log (last 150 lines):", ...text.split("\n").slice(-150));
+  try {
+    await navigator.clipboard.writeText(lines.join("\n"));
+    button.textContent = "Copied";
+  } catch {
+    button.textContent = "Copy failed, use Open full log";
+  }
 }
 
 async function loadLog() {
@@ -162,7 +220,7 @@ async function refresh() {
     await loadLog();
   } catch {
     last = "";
-    app.innerHTML = "<h2>Console is offline</h2><p>Start it again with npm run test:e2e:ui.</p>";
+    app.innerHTML = "<h2>Console is offline</h2><p>Start it again with pnpm run test:e2e:ui.</p>";
   }
 }
 
@@ -187,7 +245,8 @@ document.addEventListener("input", (e) => {
 document.addEventListener("click", (e) => {
   const button = e.target.closest("button");
   if (!button) return;
-  const { view: next, role: nextRole, open, run: kind, action, email } = button.dataset;
+  const { view: next, role: nextRole, filter: nextFilter, open, run: kind, copy, action, email } = button.dataset;
+  if (copy) return copyResults(button);
   if (kind) return run(kind);
   if (action) {
     if (action !== "delete" || button.dataset.sure) return post("/api/account", { action, email });
@@ -196,10 +255,8 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (next) view = next;
-  if (nextRole) {
-    role = nextRole;
-    openId = "";
-  }
+  if (nextRole) role = nextRole;
+  if (nextFilter) filter = nextFilter;
   if (open) openId = open;
   render();
   refresh();
