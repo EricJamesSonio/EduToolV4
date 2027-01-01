@@ -197,8 +197,14 @@ function stop() {
 }
 
 function send(res, code, body = "{}", type = "application/json") {
+  let content = body;
+  if (type.startsWith("text/html")) {
+    const tree = fs.readFileSync(path.join(here, "tree.json"), "utf8");
+    const script = fs.readFileSync(path.join(here, "tree.js"), "utf8");
+    content = String(body).replace("</body>", () => `<script>const TREE = ${tree};\n${script}</script></body>`);
+  }
   res.writeHead(code, { "Content-Type": type });
-  res.end(body);
+  res.end(content);
 }
 
 const count = (value) => String(Math.min(200, Math.max(0, Math.floor(Number(value)) || 0)));

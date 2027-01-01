@@ -9,6 +9,8 @@
   { "id": "A08", "role": "admin", "title": "Grading scale" },
   { "id": "A09", "role": "admin", "title": "Grading scheme template" },
   { "id": "A10", "role": "admin", "title": "Semester template" },
+  { "id": "A11", "role": "admin", "title": "Seed the school year" },
+  { "id": "A12", "role": "admin", "title": "Default grading scheme" },
   { "id": "E01", "role": "educator", "title": "My Classes", "link": "My Classes", "path": "/educator/classes" },
   { "id": "E02", "role": "educator", "title": "Schedule", "link": "Schedule", "path": "/educator/schedule" },
   { "id": "E03", "role": "educator", "title": "Grading Scheme Library", "link": "Grading Scheme Library", "path": "/educator/grading-scheme-library" },
