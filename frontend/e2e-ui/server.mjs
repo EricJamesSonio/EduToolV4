@@ -112,9 +112,9 @@ async function prepare(run, report) {
     sink.write("Reusing the backend already running on port 5000.\n");
   } else {
     report("Generating the Prisma client");
-    await build(run, "npm run db:generate", backend, apiEnv);
+    await build(run, "pnpm run db:generate", backend, apiEnv);
     report("Building the backend (NestJS)");
-    await build(run, "npm run build", backend, apiEnv);
+    await build(run, "pnpm run build", backend, apiEnv);
     report("Starting the backend");
     const entry = fs.existsSync(path.join(backend, "dist", "main.js")) ? "dist/main" : "dist/src/main";
     const server = shell(`node scripts/with-env.js local --no-confirm -- node ${entry}`, backend, apiEnv);
@@ -126,9 +126,9 @@ async function prepare(run, report) {
     sink.write("Reusing the frontend already running on port 3000.\n");
   } else {
     report("Building the frontend (Next.js)");
-    await build(run, "npm run build", root, webEnv);
+    await build(run, "pnpm run build", root, webEnv);
     report("Starting the frontend");
-    const server = shell("npm run start -- -p 3000", root, webEnv);
+    const server = shell("pnpm run start -p 3000", root, webEnv);
     await waitFor(`${WEB}/login`, server, run);
   }
 }
@@ -145,6 +145,10 @@ async function start(ids, env) {
   const startedAt = Date.now();
   let stage = "";
 
+  const elapsed = () => {
+    const seconds = Math.floor((Date.now() - startedAt) / 1000);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  };
   const record = (status, error = "") => {
     const test = { id: "P00", title: "Prepare app", status, duration: Date.now() - startedAt, step: stage, error, files: [] };
     fs.writeFileSync(path.join(dir, "prepare.json"), JSON.stringify(test));
@@ -155,7 +159,13 @@ async function start(ids, env) {
     sink.write(`\n== ${text} ==\n`);
     record("running");
   };
+  const heartbeat = setInterval(() => {
+    if (!stage) return;
+    sink?.write(`${elapsed()} still working: ${stage}\n`);
+    record("running");
+  }, 5000);
   const close = () => {
+    clearInterval(heartbeat);
     sink = null;
     log.end();
     active = null;
@@ -168,10 +178,13 @@ async function start(ids, env) {
     if (run.stopped) throw new Error("Stopped");
     stage = "";
     record("passed");
+    sink.write(`\n== App is ready (${elapsed()}) ==\n`);
+    sink.write("\n== Running Playwright tests ==\n");
     const args = [cli, "test", "-c", "playwright.flows.config.ts", "--grep", `\\[(${ids.join("|")})\\]`];
     run.child = track(spawn(process.execPath, args, { cwd: root, env: { ...process.env, ...env, E2E_RUN_DIR: dir } }));
     run.child.on("close", close);
   } catch (error) {
+    sink.write(`\n${error.message}\n`);
     record(run.stopped ? "interrupted" : "failed", run.stopped ? "" : error.message);
     close();
   }

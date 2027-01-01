@@ -14,6 +14,8 @@ interface TestRecord {
 
 const dataDir = path.join(__dirname, ".data");
 const idOf = (test: TestCase): string => /\[(\w+)\]/.exec(test.title)?.[1] ?? test.title;
+const mask = (title: string): string => title.replace(/^(Fill|Type) ".*"/, '$1 "***"');
+const logged = new Set(["test.step", "pw:api", "expect"]);
 
 export default class DashboardReporter implements Reporter {
   private tests = new Map<string, TestRecord>();
@@ -35,14 +37,19 @@ export default class DashboardReporter implements Reporter {
   }
 
   onTestBegin(test: TestCase): void {
+    console.log(`Started ${test.title}`);
     this.update(test, { status: "running" });
   }
 
   onStepBegin(test: TestCase, _result: TestResult, step: TestStep): void {
-    this.update(test, { step: step.title });
+    if (!logged.has(step.category)) return;
+    const title = mask(step.title);
+    console.log(`  ${idOf(test)}: ${title}`);
+    this.update(test, { step: title });
   }
 
   onTestEnd(test: TestCase, result: TestResult): void {
+    console.log(`Finished ${test.title}: ${result.status}`);
     const record = this.tests.get(idOf(test));
     this.update(test, {
       status: result.status,
