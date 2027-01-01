@@ -10,8 +10,16 @@ const rowOf = (page: Page, text: string | RegExp) => page.getByRole("row").filte
 
 async function signIn(page: Page, email: string, password: string, path: string): Promise<void> {
   await page.goto("/login");
-  await page.locator("#email").waitFor({ timeout: 90_000 });
+  await page.locator("#email").waitFor({ timeout: 30_000 });
   await login(page, email, password, path);
+}
+
+async function canSignIn(page: Page, email: string, password: string): Promise<boolean> {
+  await page.goto("/login");
+  await page.locator("#email").fill(email);
+  await page.locator("#password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  return page.waitForURL("**/admin/dashboard", { timeout: 10_000 }).then(() => true, () => false);
 }
 
 async function asPlatform(page: Page): Promise<void> {
@@ -21,20 +29,37 @@ async function asPlatform(page: Page): Promise<void> {
 
 async function asAdmin(page: Page, path: string): Promise<void> {
   const admin = activeAdmin();
-  const prompt = page.getByRole("dialog").filter({ hasText: "Set up your school profile" });
-  await page.addLocatorHandler(prompt, async () => {
-    await prompt.getByRole("button", { name: "Maybe later" }).click();
+  const profile = page.getByRole("dialog").filter({ hasText: "Set up your school profile" });
+  await page.addLocatorHandler(profile, async () => {
+    await profile.getByRole("button", { name: "Maybe later" }).click();
+  });
+  const welcome = page.getByRole("dialog").filter({ hasText: "Welcome, Admin!" });
+  await page.addLocatorHandler(welcome, async () => {
+    await welcome.getByRole("button", { name: "Not now" }).click();
   });
   await signIn(page, admin.email, admin.password, "/admin/dashboard");
   await page.goto(path);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
 }
 
 async function findAdmin(page: Page, email: string): Promise<boolean> {
   await page.getByPlaceholder("Search by name or email...").fill(email);
-  const row = rowOf(page, email);
-  await expect(row.or(page.getByText("No admins found")).first()).toBeVisible();
-  return (await row.count()) > 0;
+  return rowOf(page, email).first().waitFor({ timeout: 8_000 }).then(() => true, () => false);
+}
+
+async function createAdmin(page: Page, email: string): Promise<string | null> {
+  await page.getByRole("button", { name: "Create Admin" }).click();
+  await page.locator("#create-fullname").fill("E2E Admin");
+  await page.locator("#create-email").fill(email);
+  await page.getByRole("button", { name: "Create Account" }).click();
+  const created = page.getByText("Admin account created");
+  const exists = page.getByText(/may already be in use/i);
+  await expect(created.or(exists).first()).toBeVisible();
+  if (await created.isVisible()) {
+    return (await dialogOf(page).locator(".select-all").innerText()).trim();
+  }
+  await dialogOf(page).getByRole("button", { name: "Cancel" }).click();
+  return null;
 }
 
 async function resetFromRow(page: Page, text: string | RegExp): Promise<string> {
@@ -48,7 +73,7 @@ async function seedPeople(page: Page, role: Exclude<Role, "admin">, count: numbe
   const owner = activeAdmin().email;
   const tag = /admin(\d+)@/.exec(owner)?.[1] ?? "0";
   const label = role === "student" ? "Student" : "Educator";
-  test.setTimeout(90_000 + count * 30_000);
+  test.setTimeout(60_000 + count * 30_000);
   await asAdmin(page, `/admin/${role}s`);
 
   for (let n = 1; n <= count; n += 1) {
@@ -86,7 +111,15 @@ async function seedPeople(page: Page, role: Exclude<Role, "admin">, count: numbe
         await page.locator("#edu-email").fill(username);
         await page.getByRole("button", { name: "Create Account" }).click();
       }
-      await expect(page.getByText(`${label} account created`, { exact: true })).toBeVisible();
+      const created = page.getByText(`${label} account created`, { exact: true });
+      const exists = page.getByText(/already exists|already be in use/i).first();
+      await expect(created.or(exists).first()).toBeVisible();
+      if (!(await created.isVisible())) {
+        await dialogOf(page).getByRole("button", { name: "Cancel" }).click();
+        await expect(page.locator('[data-slot="dialog-content"]')).toHaveCount(0);
+        console.log(`skipped ${name}, it already exists`);
+        return;
+      }
       const email = (await dialogOf(page).getByText(/@/).first().innerText()).trim();
       const password = (await dialogOf(page).locator(".select-all").innerText()).trim();
       save({ role, name, email, password, owner });
@@ -102,48 +135,53 @@ test.describe("Admin flow", () => {
 
   test(title("A01"), async ({ page }) => {
     const registry = read();
-    await asPlatform(page);
     let n = 1;
-    let email = registry.active;
-    let exists = false;
-    if (email) {
-      exists = await findAdmin(page, email);
-    } else {
+    let email = registry.active || `e2e.admin${n}@test.local`;
+    const saved = registry.accounts.find((a) => a.email === email)?.password ?? "";
+    if (!registry.fresh && saved && (await canSignIn(page, email, saved))) {
+      write({ ...registry, active: email });
+      console.log(`reused ${email}, skipped seeding`);
+      return;
+    }
+
+    await asPlatform(page);
+    let exists = await findAdmin(page, email);
+    let password = "";
+    for (;;) {
+      if (!exists) {
+        password = (await createAdmin(page, email)) ?? "";
+        if (password) break;
+        exists = true;
+      }
+      if (!registry.fresh) break;
+      n += 1;
       email = `e2e.admin${n}@test.local`;
       exists = await findAdmin(page, email);
-      while (exists && registry.fresh) {
-        n += 1;
-        email = `e2e.admin${n}@test.local`;
-        exists = await findAdmin(page, email);
-      }
     }
-    let password = registry.accounts.find((a) => a.email === email)?.password ?? "";
-    if (!exists) {
-      await page.getByRole("button", { name: "Create Admin" }).click();
-      await page.locator("#create-fullname").fill("E2E Admin");
-      await page.locator("#create-email").fill(email);
-      await page.getByRole("button", { name: "Create Account" }).click();
-      await expect(page.getByText("Admin account created")).toBeVisible();
-      password = (await dialogOf(page).locator(".select-all").innerText()).trim();
+
+    const created = Boolean(password);
+    if (created) {
       registry.accounts = registry.accounts.filter((a) => a.owner !== email);
-    } else if (!password) {
+    } else {
+      if (!(await findAdmin(page, email))) {
+        throw new Error(`${email} already exists but is not in the admin list. Click New test admin on the Accounts page.`);
+      }
       password = await resetFromRow(page, email);
     }
     write({ ...registry, active: email, fresh: false });
     save({ role: "admin", name: email.split("@")[0], email, password, owner: email });
-    console.log(`${exists ? "reused" : "created"} ${email}`);
+    console.log(`${created ? "created" : "reused"} ${email}`);
   });
 
   test(title("A02"), async ({ page }) => {
     await asAdmin(page, "/admin/organization");
     const existing = page.getByText("Email Extension", { exact: true });
-    const welcome = page.getByRole("dialog").filter({ hasText: "Welcome, Admin!" });
-    await expect(existing.or(welcome).first()).toBeVisible();
+    const field = page.locator("#org-name");
+    await expect(existing.or(field).first()).toBeVisible();
     if (await existing.isVisible()) return;
-    await welcome.getByRole("button", { name: "Create Organization" }).click();
-    await dialogOf(page).locator("#org-name").fill(`E2E Org ${activeAdmin().name}`);
-    await dialogOf(page).getByRole("button", { name: "Create Organization" }).click();
-    await expect(page.getByText("Organization created!").first()).toBeVisible();
+    await field.fill(`E2E Org ${activeAdmin().name}`);
+    await page.getByRole("button", { name: "Create Organization", exact: true }).click();
+    await expect(existing).toBeVisible();
   });
 
   test(title("A03"), async ({ page }) => {
@@ -153,7 +191,7 @@ test.describe("Admin flow", () => {
     await page.getByRole("button", { name: "Set Extension" }).click();
     await page.getByPlaceholder("example.com").fill(`${uniqueUsername("e2eorg")}.edu`);
     await page.getByRole("button", { name: "Continue" }).click();
-    await dialogOf(page).getByRole("button", { name: "Set Extension" }).click();
+    await page.getByRole("button", { name: "Set Extension", exact: true }).last().click();
     await expect(page.getByText("Email extension saved successfully.")).toBeVisible();
   });
 
@@ -170,7 +208,9 @@ test.describe("Admin flow", () => {
 
   test(title("A05"), async ({ page }) => {
     await asAdmin(page, "/admin/school-years");
-    if ((await page.getByText(/SY \d{4}-\d{4}/).count()) > 0) return;
+    const existing = page.getByText(/SY \d{4}-\d{4}/);
+    await expect(existing.or(page.getByText("No school years yet")).first()).toBeVisible();
+    if ((await existing.count()) > 0) return;
     const dialog = dialogOf(page);
     await openDialog(page, page.getByRole("button", { name: "New School Year" }), dialog);
     const now = new Date();
