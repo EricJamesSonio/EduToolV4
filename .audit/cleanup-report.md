@@ -1,10 +1,10 @@
 # EduToolV4 Cleanup Audit
 
-Audited the current working tree without deleting or modifying candidate files. This report is the only file created by the audit.
+The initial audit recorded the pre-cleanup state. After the user authorized the Quick Wins, the seven tracked files listed below were removed. Other working-tree changes are unrelated and were left untouched.
 
 ## Summary
 
-Actionable candidates below are counted by individual file or directory, not table row. Grouped docs/assets are counted individually.
+Candidate counts describe the pre-cleanup audit snapshot and are counted by individual file or directory, not table row. Grouped docs/assets are counted individually.
 
 | Category | Candidates |
 |---|---:|
@@ -29,10 +29,10 @@ Additional checks: 123 tracked `*.spec.ts` files were considered; excluding e2e/
 | Path | Category | Reason | Confidence | Suggested Action |
 |------|----------|--------|------------|------------------|
 | `backend\dist\`, `backend\node_modules\`, `frontend\.next\`, `frontend\node_modules\` | Build/Output Artifacts | Present generated/dependency directories. Backend and frontend ignore rules cover these paths; none of their contents are tracked. No generated Prisma client output is tracked. | HIGH | Safe to remove locally and regenerate as needed. No `git rm` needed because these are untracked/ignored. |
-| `frontend\build.log`, `frontend\build2.log`, `frontend\build3.log`, `frontend\run-phase7b.log` | Build/Output Artifacts | Tracked runtime/build logs. No source imports, `require()` calls, or scripts depend on them. They are mentioned only as historical evidence in `.perf` docs; the current implementation plan says to delete or ignore stale logs. | HIGH | Remove from version control; update historical prose if it should no longer cite the files. |
-| `build-out.txt` | Build/Output Artifacts | Tracked zero-byte file; no references found. | HIGH | Remove with `git rm`. |
-| `backend\src\modules\class\class.service.ts.broken.bak` | Backup/Broken/Dead Files | Specifically requested for review. Contains a detached code fragment, is not a source module, and has zero repository references. | HIGH | Remove with `git rm`. |
-| `frontend\src\types\admin\class.types.ts.broken.bak` | Backup/Broken/Dead Files | Contains a detached interface fragment, is not a source module, and has zero repository references. | HIGH | Remove with `git rm`. |
+| `frontend\build.log`, `frontend\build2.log`, `frontend\build3.log`, `frontend\run-phase7b.log` | Build/Output Artifacts | Tracked runtime/build logs. No source imports, `require()` calls, or scripts depend on them. They are mentioned only as historical evidence in `.perf` docs; the current implementation plan says to delete or ignore stale logs. | HIGH | Removed from version control after the audit. Historical prose references remain. |
+| `build-out.txt` | Build/Output Artifacts | Tracked zero-byte file; no references found. | HIGH | Removed from version control after the audit. |
+| `backend\src\modules\class\class.service.ts.broken.bak` | Backup/Broken/Dead Files | Specifically requested for review. Contains a detached code fragment, is not a source module, and has zero repository references. | HIGH | Removed from version control after the audit. |
+| `frontend\src\types\admin\class.types.ts.broken.bak` | Backup/Broken/Dead Files | Contains a detached interface fragment, is not a source module, and has zero repository references. | HIGH | Removed from version control after the audit. |
 | `frontend\public\desktop-2.png`, `frontend\public\desktop-3.1.png`, `frontend\public\mobile-2.png`, `frontend\public\mobile-3.1.png` | Stale/Unused Assets | Zero repository references found. Nearby `desktop-3.png` and `mobile-3.png` are actively used by `HeroSection`; these four appear to be unused iterations. | MEDIUM | Check external URLs, embeds, and release/design usage before removing. |
 | `.Build\academic-history\phase-0.md` through `phase-7.md` | Stale Documentation/Planning | Current code includes academic-history services and admin/student surfaces, plus educator teaching-history support; no references to these phase paths were found outside the planning folder. The files may be historical, but their acceptance criteria have not been audited line by line. | MEDIUM | Reconcile every phase's acceptance criteria with shipped code/tests, then archive or remove as a group. |
 | `.Build\ci-rules\configure-mode\phase0.md`, `phase1.md`, `phase2.md`, `phase4.md`, `phase5.md`, `phase6.md` | Stale Documentation/Planning | School Profile/Configuration Mode code, tests, and frontend e2e phase modules exist. The phase docs still describe investigation/verification tasks, have no explicit completion markers, and have zero path references outside their planning folder. Phase 3 is not present. | LOW | Confirm the checklist and e2e coverage are complete; decide whether to mark complete, archive, or remove. |
@@ -49,7 +49,7 @@ Additional checks: 123 tracked `*.spec.ts` files were considered; excluding e2e/
 
 ## Quick Wins
 
-These are tracked high-confidence files only. The command is a recommendation and was **not run**:
+Applied after user authorization to these seven tracked files:
 
 ```powershell
 git rm -- build-out.txt `
@@ -58,7 +58,7 @@ git rm -- build-out.txt `
   frontend/src/types/admin/class.types.ts.broken.bak
 ```
 
-Generated directories are ignored/untracked and therefore are not included in this `git rm` command.
+Generated directories are ignored/untracked and were not included in this `git rm` command.
 
 ## Needs Human Review
 
