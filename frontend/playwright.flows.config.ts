@@ -23,20 +23,4 @@ export default defineConfig({
     screenshot: "on",
     trace: "retain-on-failure",
   },
-  webServer: [
-    {
-      command: "npm run start:dev",
-      url: "http://localhost:5000/check",
-      reuseExistingServer: true,
-      timeout: 120_000,
-      cwd: "../backend",
-      env: { PORT: "5000" },
-    },
-    {
-      command: "npm run dev",
-      url: "http://localhost:3000",
-      reuseExistingServer: true,
-      timeout: 120_000,
-    },
-  ],
 });

@@ -1,10 +1,20 @@
 [
-  { "id": "A01", "title": "Platform owner creates a fresh admin" },
-  { "id": "A02", "title": "Admin creates the organization" },
-  { "id": "A03", "title": "Admin sets the email extension" },
-  { "id": "A04", "title": "Admin configures the school profile" },
-  { "id": "A05", "title": "Admin creates a school year" },
-  { "id": "A06", "title": "Admin creates an educator" },
-  { "id": "A07", "title": "Admin creates a student" },
-  { "id": "A08", "title": "Admin creates a grading scale" }
+  { "id": "A01", "role": "admin", "title": "Seed or reuse the test admin" },
+  { "id": "A02", "role": "admin", "title": "Organization" },
+  { "id": "A03", "role": "admin", "title": "Email extension" },
+  { "id": "A04", "role": "admin", "title": "School profile" },
+  { "id": "A05", "role": "admin", "title": "School year" },
+  { "id": "A06", "role": "admin", "title": "Seed educators" },
+  { "id": "A07", "role": "admin", "title": "Seed students" },
+  { "id": "A08", "role": "admin", "title": "Grading scale" },
+  { "id": "E01", "role": "educator", "title": "My Classes", "link": "My Classes", "path": "/educator/classes" },
+  { "id": "E02", "role": "educator", "title": "Schedule", "link": "Schedule", "path": "/educator/schedule" },
+  { "id": "E03", "role": "educator", "title": "Grading Scheme Library", "link": "Grading Scheme Library", "path": "/educator/grading-scheme-library" },
+  { "id": "E04", "role": "educator", "title": "Grade Templates", "link": "Grade Templates", "path": "/educator/grade-templates" },
+  { "id": "E05", "role": "educator", "title": "Help", "link": "Help", "path": "/educator/help" },
+  { "id": "S01", "role": "student", "title": "My Classes", "link": "My Classes", "path": "/student/classes" },
+  { "id": "S02", "role": "student", "title": "Schedule", "link": "Schedule", "path": "/student/schedule" },
+  { "id": "S03", "role": "student", "title": "Transcript", "link": "Transcript", "path": "/student/transcript" },
+  { "id": "S04", "role": "student", "title": "Concerns", "link": "Concerns", "path": "/student/concerns" },
+  { "id": "S05", "role": "student", "title": "Help", "link": "Help", "path": "/student/help" }
 ]

@@ -1,31 +1,46 @@
 import fs from "fs";
 import path from "path";
 
-export interface FlowState {
-  adminEmail?: string;
-  adminPassword?: string;
-  orgName?: string;
-  extension?: string;
+export type Role = "admin" | "educator" | "student";
+
+export interface Account {
+  role: Role;
+  name: string;
+  email: string;
+  password: string;
+  owner: string;
 }
 
-const file = path.join(__dirname, ".data", "state.json");
-
-export function readState(): FlowState {
-  if (!fs.existsSync(file)) return {};
-  return JSON.parse(fs.readFileSync(file, "utf8")) as FlowState;
+export interface Registry {
+  active: string;
+  fresh: boolean;
+  accounts: Account[];
 }
 
-export function saveState(patch: FlowState): void {
+const file = path.join(__dirname, ".data", "accounts.json");
+
+export function read(): Registry {
+  if (!fs.existsSync(file)) return { active: "", fresh: false, accounts: [] };
+  return JSON.parse(fs.readFileSync(file, "utf8")) as Registry;
+}
+
+export function write(registry: Registry): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify({ ...readState(), ...patch }, null, 2));
+  fs.writeFileSync(file, JSON.stringify(registry, null, 2));
 }
 
-export function resetState(): void {
-  fs.rmSync(file, { force: true });
+export function save(account: Account): void {
+  const registry = read();
+  const old = registry.accounts.find((a) => a.email === account.email);
+  const password = account.password || old?.password || "";
+  registry.accounts = registry.accounts.filter((a) => a.email !== account.email);
+  registry.accounts.push({ ...account, password });
+  write(registry);
 }
 
-export function need(key: keyof FlowState, stepId: string): string {
-  const value = readState()[key];
-  if (!value) throw new Error(`Missing ${key}. Run step ${stepId} first.`);
-  return value;
+export function activeAdmin(): Account {
+  const registry = read();
+  const admin = registry.accounts.find((a) => a.email === registry.active);
+  if (!admin) throw new Error("No active test admin. Run step A01 first.");
+  return admin;
 }
