@@ -1,0 +1,10 @@
+[
+  { "id": "A01", "title": "Platform owner creates a fresh admin" },
+  { "id": "A02", "title": "Admin creates the organization" },
+  { "id": "A03", "title": "Admin sets the email extension" },
+  { "id": "A04", "title": "Admin configures the school profile" },
+  { "id": "A05", "title": "Admin creates a school year" },
+  { "id": "A06", "title": "Admin creates an educator" },
+  { "id": "A07", "title": "Admin creates a student" },
+  { "id": "A08", "title": "Admin creates a grading scale" }
+]

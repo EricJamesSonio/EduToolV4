@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>E2E Dashboard</title>
+<style>
+body { font-family: system-ui, sans-serif; margin: 0; display: grid; grid-template-columns: 360px 260px 1fr; height: 100vh; }
+section { overflow: auto; padding: 16px; border-right: 1px solid #ddd; }
+label, .run { display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 6px; cursor: pointer; }
+.run.on { background: #eef2ff; }
+.tag { margin-left: auto; font-size: 12px; font-weight: 600; }
+.passed { color: #15803d; }
+.failed, .timedOut, .error { color: #b91c1c; }
+.running { color: #1d4ed8; }
+.queued, .skipped, .interrupted { color: #6b7280; }
+pre { white-space: pre-wrap; background: #f6f6f6; padding: 10px; border-radius: 6px; font-size: 12px; }
+button { padding: 7px 12px; margin: 0 4px 8px 0; cursor: pointer; }
+</style>
+</head>
+<body>
+<section>
+  <h3>Admin tests</h3>
+  <button id="full">Run full flow</button>
+  <button id="sel">Run selected</button>
+  <button id="stop">Stop</button>
+  <div id="steps"></div>
+</section>
+<section>
+  <h3>History</h3>
+  <div id="runs"></div>
+</section>
+<section id="detail"></section>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const tag = (s) => `<span class="tag ${s}">${s}</span>`;
+const checked = new Set();
+let state = { steps: [], runs: [], running: false };
+let openId = null;
+let last = "";
+
+const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(refresh);
+
+function lastStatus(id) {
+  for (const run of state.runs) {
+    const t = run.tests.find((x) => x.id === id);
+    if (t && t.status !== "queued" && t.status !== "skipped") return t.status;
+  }
+  return "";
+}
+
+function render() {
+  $("full").disabled = state.running;
+  $("sel").disabled = state.running || checked.size === 0;
+  $("stop").disabled = !state.running;
+  $("steps").innerHTML = state.steps.map((s) => `<label><input type="checkbox" value="${s.id}" ${checked.has(s.id) ? "checked" : ""}>${s.id} ${esc(s.title)}${tag(lastStatus(s.id))}</label>`).join("");
+  const run = state.runs.find((r) => r.id === openId) ?? state.runs[0];
+  $("runs").innerHTML = state.runs.map((r) => `<div class="run ${r.id === run?.id ? "on" : ""}" data-id="${r.id}">${new Date(r.startedAt).toLocaleString()}${tag(r.status)}</div>`).join("");
+  if (!run) {
+    $("detail").innerHTML = "No runs yet.";
+    return;
+  }
+  const log = `<p><a target="_blank" href="/files/runs/${run.id}/log.txt">Full log</a></p>`;
+  $("detail").innerHTML = `<h3>Run ${tag(run.status)}</h3>${log}` + run.tests.map((t) => {
+    const files = t.files.map((f) => `<a target="_blank" href="/files/${encodeURI(f.path)}">${esc(f.name)}</a>`).join(" | ");
+    const step = t.step ? `<div>Last action: ${esc(t.step)}</div>` : "";
+    const error = t.error ? `<pre>${esc(t.error)}</pre>` : "";
+    return `<h4>${esc(t.title)} <span class="${t.status}">${t.status}</span> ${(t.duration / 1000).toFixed(1)}s</h4>${step}${error}${files}`;
+  }).join("");
+}
+
+async function refresh() {
+  const text = await (await fetch("/api/data")).text();
+  if (text === last) return;
+  last = text;
+  state = JSON.parse(text);
+  render();
+}
+
+$("steps").onchange = (e) => {
+  if (e.target.checked) checked.add(e.target.value);
+  else checked.delete(e.target.value);
+  render();
+};
+$("runs").onclick = (e) => {
+  const row = e.target.closest(".run");
+  if (!row) return;
+  openId = row.dataset.id;
+  render();
+};
+$("full").onclick = () => {
+  openId = null;
+  post("/api/run", { ids: state.steps.map((s) => s.id) });
+};
+$("sel").onclick = () => {
+  openId = null;
+  post("/api/run", { ids: [...checked] });
+};
+$("stop").onclick = () => post("/api/stop", {});
+refresh();
+setInterval(refresh, 1500);
+</script>
+</body>
+</html>
